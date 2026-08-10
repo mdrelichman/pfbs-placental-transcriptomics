@@ -40,32 +40,32 @@ cells_dir <- here("data", "cells")
 
 # cells_1_5um
 
-cells_1_5um_count_data <- read.csv(file.path(cells_dir, 'N1_5um_counts.tabular'), header = TRUE, sep = "\t")
+cells_1_5um_count_data <- read.csv(file.path(cells_dir, 'cells_N1_5um.tabular'), header = TRUE, sep = "\t")
 colnames(cells_1_5um_count_data)[2] = "cells_1_5um"
 
 # cells_1_Control
 
-cells_1_Control_count_data <- read.csv(file.path(cells_dir, 'N1_Control_counts.tabular'), header = TRUE, sep = "\t")
+cells_1_Control_count_data <- read.csv(file.path(cells_dir, 'cells_N1_control.tabular'), header = TRUE, sep = "\t")
 colnames(cells_1_Control_count_data)[2] = "cells_1_Control"
 
 # cells_2_5um
 
-cells_2_5um_count_data <- read.csv(file.path(cells_dir, 'N2_5um_counts.tabular'), header = TRUE, sep = "\t")
+cells_2_5um_count_data <- read.csv(file.path(cells_dir, 'cells_N2_5um.tabular'), header = TRUE, sep = "\t")
 colnames(cells_2_5um_count_data)[2] = "cells_2_5um"
 
 # cells_1_Control
 
-cells_2_Control_count_data <- read.csv(file.path(cells_dir, 'N2_Control_counts.tabular'), header = TRUE, sep = "\t")
+cells_2_Control_count_data <- read.csv(file.path(cells_dir, 'cells_N2_control.tabular'), header = TRUE, sep = "\t")
 colnames(cells_2_Control_count_data)[2] = "cells_2_Control"
 
 # cells_3_5um
 
-cells_3_5um_count_data <- read.csv(file.path(cells_dir, 'N3_5um_counts.tabular'), header = TRUE, sep = "\t")
+cells_3_5um_count_data <- read.csv(file.path(cells_dir, 'cells_N3_5um.tabular'), header = TRUE, sep = "\t")
 colnames(cells_3_5um_count_data)[2] = "cells_3_5um"
 
 # cells_1_Control
 
-cells_3_Control_count_data <- read.csv(file.path(cells_dir, 'N3_Control_counts.tabular'), header = TRUE, sep = "\t")
+cells_3_Control_count_data <- read.csv(file.path(cells_dir, 'cells_N3_control.tabular'), header = TRUE, sep = "\t")
 colnames(cells_3_Control_count_data)[2] = "cells_3_Control"
 
 ```

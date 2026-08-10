@@ -3,9 +3,8 @@
 Analysis code for a master's thesis investigating the transcriptomic effects of
 **PFBS (perfluorobutane sulfonate)** exposure on the human placenta, using bulk
 RNA-seq of both an *in vitro* trophoblast model (HTR-8/SVneo cells) and *ex vivo*
-term placental tissue. The workflow covers transcript quantification, differential
-expression (DESeq2), surrogate variable analysis, gene set enrichment (GSEA),
-over-representation analysis (ORA), and cross-comparison visualization.
+term placental tissue. The workflow covers differential
+expression (DESeq2), gene set enrichment (GSEA), and cross-comparison visualization.
 
 > **Note:** This repository contains **analysis scripts only.** Raw and processed
 > sequencing data are not included here (see *Data availability* below). The scripts

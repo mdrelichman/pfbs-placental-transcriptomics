@@ -48,7 +48,7 @@ Scripts are grouped by role. Most are R Markdown (`.Rmd`); a few are plain R (`.
 
 - **R** (≥ 4.2 recommended) and **Bioconductor** (≥ 3.16).
 
-**Bioconductor packages:** `DESeq2`, `apeglm`, `AnnotationDbi`, `org.Hs.eg.db`
+**Bioconductor packages:** `DESeq2`, `AnnotationDbi`, `org.Hs.eg.db`
 
 **CRAN packages:** `here`, `tidyverse` (dplyr, ggplot2, stringr, tidyr, forcats, readr, purrr, tibble),
 `readxl`, `openxlsx`, `pheatmap`, `RColorBrewer`, `ggrepel`, `UpSetR`, `ggVennDiagram`,
@@ -60,7 +60,7 @@ Install example:
 install.packages(c("tidyverse","here","readxl","openxlsx","pheatmap","RColorBrewer",
                    "ggrepel","UpSetR","ggVennDiagram","DT","jsonlite"))
 if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
-BiocManager::install(c("DESeq2","apeglm","AnnotationDbi","org.Hs.eg.db"))
+BiocManager::install(c("DESeq2","AnnotationDbi","org.Hs.eg.db"))
 ```
 
 ## Running the scripts
@@ -97,7 +97,7 @@ data repository accession (to be added upon publication).
 
 If you use or reference this code, please cite the associated thesis/manuscript:
 
-> Drelichman, M. *[Manuscript title — to be added upon publication].* San Diego State University.
+> Drelichman, M. *[Transcriptomic Assessments of Perfluorobutane Sulfonic Acid (PFBS) in Human Placental Models].* San Diego State University.
 
 ## Author
 

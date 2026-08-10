@@ -19,7 +19,7 @@ expression (DESeq2), gene set enrichment (GSEA), and cross-comparison visualizat
 
 ## Repository contents
 
-Scripts are grouped by role. Most are R Markdown (`.Rmd`); a few are plain R (`.R`).
+Scripts are grouped by role. All are R Markdown (`.Rmd`).
 
 ### Differential expression (DESeq2)
 | File | Purpose |
@@ -35,7 +35,7 @@ Scripts are grouped by role. Most are R Markdown (`.Rmd`); a few are plain R (`.
 | `Gene Set Enrichment Analysis (Placenta_5).Rmd` | GSEA of placental tissue, 5 µM. |
 | `Gene Set Enrichment Analysis (Placenta_20).Rmd` | GSEA of placental tissue, 20 µM. |
 | `GSEA_Sex_Comparison_Placenta.Rmd` | GSEA comparison stratified by fetal sex. |
-| `ORA_HIF1A_female_5um.Rmd` | Over-representation analysis focused on HIF1A targets (female, 5 µM). |
+
 
 ### Comparison & visualization
 | File | Purpose |
@@ -96,7 +96,7 @@ data repository accession (to be added upon publication).
 
 If you use or reference this code, please cite the associated thesis/manuscript:
 
-> Drelichman, M. *[Transcriptomic Assessments of Perfluorobutane Sulfonic Acid (PFBS) in Human Placental Models].* San Diego State University.
+> Drelichman, M. *Transcriptomic Assessments of Perfluorobutane Sulfonic Acid (PFBS) in Human Placental Models.* San Diego State University.
 
 ## Author
 

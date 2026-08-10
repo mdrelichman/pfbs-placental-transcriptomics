@@ -22,69 +22,69 @@ library(ggplot2)
 setwd(here("data", "placenta"))
 
 # n1_5um_25 
-n1_5um_25_count_data <- read.csv('tissue_2025_donor1_5um.tabular', header = TRUE, sep = "\t")
+n1_5um_25_count_data <- read.csv('PFBS_Placenta1_5um_male.tabular', header = TRUE, sep = "\t")
 colnames(n1_5um_25_count_data)[2] = "n1_5um_25"
 
 # n1_control_25 
 
-n1_control_25_count_data <- read.csv('tissue_2025_donor1_control.tabular', header = TRUE, sep = "\t")
+n1_control_25_count_data <- read.csv('PFBS_Placenta1_Control_male.tabular', header = TRUE, sep = "\t")
 colnames(n1_control_25_count_data)[2] = "n1_control_25"
 
 # n2_5um_25 
-n2_5um_25_count_data <- read.csv('tissue_2025_donor2_5um.tabular', header = TRUE, sep = "\t")
+n2_5um_25_count_data <- read.csv('PFBS_Placenta2_5um_male.tabular', header = TRUE, sep = "\t")
 colnames(n2_5um_25_count_data)[2] = "n2_5um_25"
 
 # n2_control_25 
 
-n2_control_25_count_data <- read.csv('tissue_2025_donor2_control.tabular', header = TRUE, sep = "\t")
+n2_control_25_count_data <- read.csv('PFBS_Placenta2_Control_male.tabular', header = TRUE, sep = "\t")
 colnames(n2_control_25_count_data)[2] = "n2_control_25"
 
 # n3_5um_25 
-n3_5um_25_count_data <- read.csv('tissue_2025_donor3_5um.tabular', header = TRUE, sep = "\t")
+n3_5um_25_count_data <- read.csv('PFBS_Placenta3_5um_male.tabular', header = TRUE, sep = "\t")
 colnames(n3_5um_25_count_data)[2] = "n3_5um_25"
 
 # n3_control_25 
 
-n3_control_25_count_data <- read.csv('tissue_2025_donor3_control.tabular', header = TRUE, sep = "\t")
+n3_control_25_count_data <- read.csv('PFBS_Placenta3_Control_male.tabular', header = TRUE, sep = "\t")
 colnames(n3_control_25_count_data)[2] = "n3_control_25"
 
 
 # n1_5um_26 
-n1_5um_26_count_data <- read.csv('tissue_2026_donor1_5um.tabular', header = TRUE, sep = "\t")
+n1_5um_26_count_data <- read.csv('PFBS_placenta4_5um_female.tabular', header = TRUE, sep = "\t")
 colnames(n1_5um_26_count_data)[2] = "n1_5um_26"
 
 # n1_control_26 
 
-n1_control_26_count_data <- read.csv('tissue_2026_donor1_control.tabular', header = TRUE, sep = "\t")
+n1_control_26_count_data <- read.csv('PFBS_placenta4_Control_female.tabular', header = TRUE, sep = "\t")
 colnames(n1_control_26_count_data)[2] = "n1_control_26"
 
 # n2_5um_26 
-n2_5um_26_count_data <- read.csv('tissue_2026_donor2_5um.tabular', header = TRUE, sep = "\t")
+n2_5um_26_count_data <- read.csv('PFBS_placenta5_5um_female.tabular', header = TRUE, sep = "\t")
 colnames(n2_5um_26_count_data)[2] = "n2_5um_26"
 
 # n2_control_26 
 
-n2_control_26_count_data <- read.csv('tissue_2026_donor2_control.tabular', header = TRUE, sep = "\t")
+n2_control_26_count_data <- read.csv('PFBS_placenta5_Control_female.tabular', header = TRUE, sep = "\t")
 colnames(n2_control_26_count_data)[2] = "n2_control_26"
 
 # n3_5um_26 
 
-n3_5um_26_count_data <- read.csv('tissue_2026_donor3_5um.tabular', header = TRUE, sep = "\t")
+n3_5um_26_count_data <- read.csv('PFBS_placenta6_5um_male.tabular', header = TRUE, sep = "\t")
 colnames(n3_5um_26_count_data)[2] = "n3_5um_26"
 
 # n3_control_26 
 
-n3_control_26_count_data <- read.csv('tissue_2026_donor3_control.tabular', header = TRUE, sep = "\t")
+n3_control_26_count_data <- read.csv('PFBS_placenta6_Control_male.tabular', header = TRUE, sep = "\t")
 colnames(n3_control_26_count_data)[2] = "n3_control_26"
 
 # n5_5um_26 
 
-n5_5um_26_count_data <- read.csv('tissue_2026_donor5_5um.tabular', header = TRUE, sep = "\t")
+n5_5um_26_count_data <- read.csv('PFBS_placenta7_5um_female.tabular', header = TRUE, sep = "\t")
 colnames(n5_5um_26_count_data)[2] = "n5_5um_26"
 
 # n5_control_26 
 
-n5_control_26_count_data <- read.csv('tissue_2026_donor5_control.tabular', header = TRUE, sep = "\t")
+n5_control_26_count_data <- read.csv('PFBS_placenta7_Control_female.tabular', header = TRUE, sep = "\t")
 colnames(n5_control_26_count_data)[2] = "n5_control_26"
 
 ```
@@ -190,7 +190,8 @@ table(meta_female$sample_id, meta_female$treatment)
 print(meta_male)
 print(meta_female)
 ```
-`
+
+
 # Setting Up DESeq2 Objects 
 # Model gene expression as a function treatment while controling for trial differences, variable of interest should always be last in DESeq2 design formulas  
 ```{r}
@@ -244,11 +245,6 @@ dds_female
 dds_female <- estimateSizeFactors(dds_female)
 ```
 
-<!-- The "Diagnose Source of Background Noise & Visualize Variance Structure" step
-     was moved earlier: it now runs on the full cohort, before subsetting by sex. -->
-
-
-
 # Set Reference Factor; ensure we are comparing against the control 
 ```{r}
 
@@ -262,116 +258,6 @@ dds_female$treatment <- relevel(dds_female$treatment, ref = "control")
 
 design(dds_male)
 design(dds_female)
-```
-
-# Create PCA Plots 
-
-# PCA plot
-
-```{r}
-library(DESeq2)
-library(ggplot2)
-
-# Transform using rlog
-rld.all <- rlog(dds, blind = TRUE)
-
-# Relabel factors BEFORE plotting
-colData(rld.all)$treatment <- factor(
-  colData(rld.all)$treatment,
-  levels = c("control", "treated"),
-  labels = c("Control", "20 µM")
-)
-
-colData(rld.all)$trial <- factor(
-  colData(rld.all)$trial,
-  levels = c("six","seven","eight","one", "two", "three", "four", "five"),
-  labels = c("Placenta 6", "Placenta 7", "Placenta 8","Placenta 1", "Placenta 2", "Placenta 3", "Placenta 4", "Placenta 5")
-)
-# Verify metadata looks correct BEFORE plotting 
-head(colData(rld.all))
-
-# Extract PCA data for ggplot 
-pcaData <- plotPCA(
-  rld.all,
-  intgroup = c("treatment", "trial"),
-  returnData = TRUE
-)
-# Extract percent variance 
-percentVar <- round(100 * attr(pcaData, "percentVar"))
-
-# Check pcaData looks right
-head(pcaData)
-
-# Build Plots 
-p1 <- ggplot(pcaData, aes(PC1, PC2, color = treatment)) +
-  geom_point(size = 4) +
-  scale_color_manual(values = c("Control" = "#1b9e77", "20 µM" = "#d95f02")) +
-  labs(
-    title = "Term Placental Tissue: Control vs. Treatment",
-    x = paste0("PC1: ", percentVar[1], "% variance"),
-    y = paste0("PC2: ", percentVar[2], "% variance"),
-    color = "Treatment Group"
-  ) +
-  theme_bw() +
-  theme(plot.title = element_text(hjust = 0.5))
-
-p2 <- ggplot(pcaData, aes(PC1, PC2, color = trial)) +
-  geom_point(size = 4) +
-  scale_color_manual(values = c(
-    "Placenta 1" = "#66c2a5",
-    "Placenta 2" = "#fc8d62",
-    "Placenta 3" = "#8da0cb",
-    "Placenta 4" = "#FFF891",
-    "Placenta 5" = "#FFBDF7",
-    "Placenta 6" = "#8085ED",
-    "Placenta 7" = "#80DBED",
-    "Placenta 8" = "#ED80A1"
-  )) +
-  labs(
-    title = "Term Placental Tissue: By Individual Donor",
-    x = paste0("PC1: ", percentVar[1], "% variance"),
-    y = paste0("PC2: ", percentVar[2], "% variance"),
-    color = "Donor"
-  ) +
-  theme_bw() +
-  theme(plot.title = element_text(hjust = 0.5))
-# Save as PDF
-pdf(file = here("output", "figures", "Combined_20um_pca.pdf"),
-    width = 7, height = 6)
-print(p1)
-print(p2)
-dev.off()
-
-# Also print to screen to check
-print(p1)
-print(p2)
-```
-```{r}
-#Combined Plot 
-p_combined <- ggplot(pcaData, aes(PC1, PC2, color = treatment, shape = trial)) +
-  geom_point(size = 4) +
-  scale_color_manual(values = c("Control" = "#1b9e77", "20 µM" = "#d95f02")) +
-  scale_shape_manual(values = c(
-    "Placenta 1" = 16,
-    "Placenta 2" = 17,
-    "Placenta 3" = 15,
-    "Placenta 4" = 18,
-    "Placenta 5" = 8,
-    "Placenta 6" = 3,
-    "Placenta 7" = 0,
-    "Placenta 8" = 20
-  )) +
-  labs(
-    title = "Term Placental Tissue: Control vs. Treatment by Donor",
-    x = paste0("PC1: ", percentVar[1], "% variance"),
-    y = paste0("PC2: ", percentVar[2], "% variance"),
-    color = "Treatment",
-    shape = "Donor"
-  ) +
-  theme_bw() +
-  theme(plot.title = element_text(hjust = 0.5))
-
-print(p_combined)
 ```
 
 # Run Differential Expression 
@@ -525,16 +411,22 @@ hist(res.female$pvalue, breaks = 50,
      xlab = "p-value",
      col = "red")
 ```
+# Volcano Plot Dimensions 
+# Male
 Max -log10(padj): 10.80529 
 Max LFC: 2.778603 
 Min LFC: -2.795013 
 Upregulated (padj<0.05, LFC>0.585): 45 
 Downregulated (padj<0.05, LFC< -0.585): 14 
 Significant |LFC|<0.585: 62 
-Volcano Plot 
-```{r}
 
-```
+# Female
+Max -log10(padj): 3.937339 
+Max LFC: 1.34622 
+Min LFC: -2.031607 
+Upregulated (padj<0.05, LFC>0.585): 2 
+Downregulated (padj<0.05, LFC< -0.585): 2 
+Significant |LFC|<0.585: 0 
 
 ```{r}
 head(res.male)
@@ -790,12 +682,7 @@ write.csv(
 
 ```
 
-Max -log10(padj): 3.937339 
-Max LFC: 1.34622 
-Min LFC: -2.031607 
-Upregulated (padj<0.05, LFC>0.585): 2 
-Downregulated (padj<0.05, LFC< -0.585): 2 
-Significant |LFC|<0.585: 0 
+
 ```{r}
 res.female_df <- as.data.frame(res.female)
 
@@ -1018,11 +905,9 @@ cat("Threshold: log2(1.5) = 0.585 (1.5-fold change)\n")
 cat("Y axis: 0 to 5 (max is 4.58)\n")
 cat("X axis: -6 to 6 (range is -3.58 to 1.61)\n")
 
-
-```{r}
-sizeFactors(dds)
 ```
-# Issue in Data Rather than Model- Are there extreme count outlier smaples pulling on dispersion estimates 
+
+# Issue in Data Rather than Model- Are there extreme count outlier samples pulling on dispersion estimates?
 ```{r}
 # Run this now — critical diagnostic
 lib_sizes <- colSums(counts(dds))
@@ -1054,205 +939,11 @@ hist(zero_prop, breaks = 50,
 # How many genes are > 50% zeros?
 sum(zero_prop > 0.5)
 ```
-#Is the count matrix raw interger counts or have them been transformed? 
+#Is the count matrix raw integer counts or have them been transformed? 
 ```{r}
 class(count_data[1,1])   # should be integer or numeric
 range(count_data)         # should be 0 to large positive number
 head(count_data[, 1:3])  # eyeball the values
 
 ```
-
-# Running a Correlation between genes expressed in female & male 
-
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
-```
-
-```{r}
-library(readr)
-library(purrr)
-
-# ============================================
-# Load all five results files
-# ============================================
-
-male_placenta_5uM   <- read_csv(here("output", "placenta", "male_differential_expression_5um_26.csv"))
-male_placenta_20uM  <- read_csv(here("output", "placenta", "male_differential_expression_20um_26.csv"))
-female_placenta_5uM  <- read_csv(here("output", "placenta", "female_differential_expression_5um_26.csv"))
-female_placenta_20uM <- read_csv(here("output", "placenta", "female_differential_expression_20um_26.csv"))
-cells_5um <- read_csv(here("output", "cells", "results_cells_5.csv"))
-```
-
-```{r}
-# ============================================
-# MALE: 5uM vs 20uM dose correlation
-# .x = 5uM (first in list), .y = 20uM (second)
-# x-axis = 5uM, y-axis = 20uM
-# ============================================
-
-df_male_dose <- list(male_placenta_5uM, male_placenta_20uM) %>%
-  purrr::reduce(inner_join, by = 'gene')
-
-dim(df_male_dose)
-cat("=== MALE: 5uM vs 20uM ===\n")
-cor.test(df_male_dose$log2FoldChange.x, df_male_dose$log2FoldChange.y)
-
-# PDF
-pdf(file = here("output", "placenta", "male_dose_correlation.pdf"))
-smoothScatter(df_male_dose$log2FoldChange.y ~ df_male_dose$log2FoldChange.x,
-              colramp = colorRampPalette(c("white", "violet")),
-              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
-              main = "Male Placenta: 5uM vs 20uM PFBS",
-              xlab = "Log2Fold Change (5uM)",
-              ylab = "Log2Fold Change (20uM)")
-abline(v = 0, col = "gray40")
-abline(h = 0, col = "gray40")
-abline(lm(df_male_dose$log2FoldChange.y ~ df_male_dose$log2FoldChange.x), col = "red", lwd = 2)
-dev.off()
-
-# TIFF
-tiff(filename = here("output", "placenta", "male_dose_correlation.tiff"),
-     width = 6, height = 6, units = "in", res = 300, compression = "lzw")
-smoothScatter(df_male_dose$log2FoldChange.y ~ df_male_dose$log2FoldChange.x,
-              colramp = colorRampPalette(c("white", "violet")),
-              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
-              main = "Male Placenta: 5uM vs 20uM PFBS",
-              xlab = "Log2Fold Change (5uM)",
-              ylab = "Log2Fold Change (20uM)")
-abline(v = 0, col = "gray40")
-abline(h = 0, col = "gray40")
-abline(lm(df_male_dose$log2FoldChange.y ~ df_male_dose$log2FoldChange.x), col = "red", lwd = 2)
-dev.off()
-
-# ============================================
-# FEMALE: 5uM vs 20uM dose correlation
-# .x = 5uM (first in list), .y = 20uM (second)
-# x-axis = 5uM, y-axis = 20uM
-# ============================================
-
-df_female_dose <- list(female_placenta_5uM, female_placenta_20uM) %>%
-  purrr::reduce(inner_join, by = 'gene')
-
-dim(df_female_dose)
-cat("=== FEMALE: 5uM vs 20uM ===\n")
-cor.test(df_female_dose$log2FoldChange.x, df_female_dose$log2FoldChange.y)
-
-# PDF
-pdf(file = here("output", "placenta", "female_dose_correlation.pdf"))
-smoothScatter(df_female_dose$log2FoldChange.y ~ df_female_dose$log2FoldChange.x,
-              colramp = colorRampPalette(c("white", "violet")),
-              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
-              main = "Female Placenta: 5uM vs 20uM PFBS",
-              xlab = "Log2Fold Change (5uM)",
-              ylab = "Log2Fold Change (20uM)")
-abline(v = 0, col = "gray40")
-abline(h = 0, col = "gray40")
-abline(lm(df_female_dose$log2FoldChange.y ~ df_female_dose$log2FoldChange.x), col = "red", lwd = 2)
-dev.off()
-
-# TIFF
-tiff(filename = here("output", "placenta", "female_dose_correlation.tiff"),
-     width = 6, height = 6, units = "in", res = 300, compression = "lzw")
-smoothScatter(df_female_dose$log2FoldChange.y ~ df_female_dose$log2FoldChange.x,
-              colramp = colorRampPalette(c("white", "violet")),
-              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
-              main = "Female Placenta: 5uM vs 20uM PFBS",
-              xlab = "Log2Fold Change (5uM)",
-              ylab = "Log2Fold Change (20uM)")
-abline(v = 0, col = "gray40")
-abline(h = 0, col = "gray40")
-abline(lm(df_female_dose$log2FoldChange.y ~ df_female_dose$log2FoldChange.x), col = "red", lwd = 2)
-dev.off()
-
-cat("Both dose correlation plots saved!\n")
-
-```
-
-
-```{r}
-# ============================================
-# Cells & Male Term Tissue: 5uM vs 5uM dose correlation
-# .x = cells 5uM (first in list), .y = tissue 5uM (second)
-# x-axis = cells, y-axis = male tissue
-# ============================================
-
-df_cells_male_5dose <- list(cells_5um, male_placenta_5uM) %>%
-  purrr::reduce(inner_join, by = 'gene')
-
-dim(df_cells_male_5dose)
-cat("=== CELLS vs MALE TISSUE: 5uM ===\n")
-cor.test(df_cells_male_5dose$log2FoldChange.x, df_cells_male_5dose$log2FoldChange.y)
-
-# PDF
-pdf(file = here("output", "placenta", "cells_male_dose_correlation.pdf"))
-smoothScatter(df_cells_male_5dose$log2FoldChange.y ~ df_cells_male_5dose$log2FoldChange.x,
-              colramp = colorRampPalette(c("white", "violet")),
-              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
-              main = "5uM PFBS: HTR-8/SVneo vs Male Term Tissue",
-              xlab = "Log2Fold Change (Cells 5uM)",
-              ylab = "Log2Fold Change (Male Term Tissue 5uM)")
-abline(v = 0, col = "gray40")
-abline(h = 0, col = "gray40")
-abline(lm(df_cells_male_5dose$log2FoldChange.y ~ df_cells_male_5dose$log2FoldChange.x), col = "red", lwd = 2)
-dev.off()
-
-# TIFF
-tiff(filename = here("output", "placenta", "cells_male_dose_correlation.tiff"),
-     width = 6, height = 6, units = "in", res = 300, compression = "lzw")
-smoothScatter(df_cells_male_5dose$log2FoldChange.y ~ df_cells_male_5dose$log2FoldChange.x,
-              colramp = colorRampPalette(c("white", "violet")),
-              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
-              main = "5uM PFBS: HTR-8/SVneo vs Male Term Tissue",
-              xlab = "Log2Fold Change (Cells 5uM)",
-              ylab = "Log2Fold Change (Male Term Tissue 5uM)")
-abline(v = 0, col = "gray40")
-abline(h = 0, col = "gray40")
-abline(lm(df_cells_male_5dose$log2FoldChange.y ~ df_cells_male_5dose$log2FoldChange.x), col = "red", lwd = 2)
-dev.off()
-```
-
-```{r}
-# ============================================
-# Cells & Female Term Tissue: 5uM vs 5uM dose correlation
-# .x = cells 5uM (first in list), .y = tissue 5uM (second)
-# x-axis = cells, y-axis = female tissue
-# ============================================
-
-df_cells_female_5dose <- list(cells_5um, female_placenta_5uM) %>%
-  purrr::reduce(inner_join, by = 'gene')
-
-dim(df_cells_female_5dose)
-cat("=== CELLS vs FEMALE TISSUE: 5uM ===\n")
-cor.test(df_cells_female_5dose$log2FoldChange.x, df_cells_female_5dose$log2FoldChange.y)
-
-# PDF
-pdf(file = here("output", "placenta", "cells_female_dose_correlation.pdf"))
-smoothScatter(df_cells_female_5dose$log2FoldChange.y ~ df_cells_female_5dose$log2FoldChange.x,
-              colramp = colorRampPalette(c("white", "violet")),
-              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
-              main = "5uM PFBS: HTR-8/SVneo vs Female Term Tissue",
-              xlab = "Log2Fold Change (Cells 5uM)",
-              ylab = "Log2Fold Change (Female Term Tissue 5uM)")
-abline(v = 0, col = "gray40")
-abline(h = 0, col = "gray40")
-abline(lm(df_cells_female_5dose$log2FoldChange.y ~ df_cells_female_5dose$log2FoldChange.x), col = "red", lwd = 2)
-dev.off()
-
-# TIFF
-tiff(filename = here("output", "placenta", "cells_female_dose_correlation.tiff"),
-     width = 6, height = 6, units = "in", res = 300, compression = "lzw")
-smoothScatter(df_cells_female_5dose$log2FoldChange.y ~ df_cells_female_5dose$log2FoldChange.x,
-              colramp = colorRampPalette(c("white", "violet")),
-              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
-              main = "5uM PFBS: HTR-8/SVneo vs Female Term Tissue",
-              xlab = "Log2Fold Change (Cells 5uM)",
-              ylab = "Log2Fold Change (Female Term Tissue 5uM)")
-abline(v = 0, col = "gray40")
-abline(h = 0, col = "gray40")
-abline(lm(df_cells_female_5dose$log2FoldChange.y ~ df_cells_female_5dose$log2FoldChange.x), col = "red", lwd = 2)
-dev.off()
-```
-
-
-
 

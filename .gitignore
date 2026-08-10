@@ -18,6 +18,10 @@
 !*.R
 !*.Rproj
 
+# Locally-flagged drafts: keep any "INCORRECT_" file out of the repo
+# (superseded/wrong versions you want to keep on disk but never publish).
+INCORRECT_*
+
 # Never commit R session/history artifacts even if they appear.
 .Rhistory
 .RData

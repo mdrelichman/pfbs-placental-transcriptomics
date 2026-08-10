@@ -1,0 +1,199 @@
+---
+title: "Correlation_Plots"
+output: html_document
+date: "2026-08-10"
+---
+
+# Running a Correlation between genes expressed in female & male 
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+library(readr)
+library(here)
+library(purrr)
+
+# ============================================
+# Load all five results files
+# ============================================
+
+male_placenta_5uM   <- read_csv(here("output", "placenta", "male_differential_expression_5um_26.csv"))
+male_placenta_20uM  <- read_csv(here("output", "placenta", "male_differential_expression_20um_26.csv"))
+female_placenta_5uM  <- read_csv(here("output", "placenta", "female_differential_expression_5um_26.csv"))
+female_placenta_20uM <- read_csv(here("output", "placenta", "female_differential_expression_20um_26.csv"))
+cells_5um <- read_csv(here("output", "cells", "results_cells_5.csv"))
+```
+
+```{r}
+# ============================================
+# MALE: 5uM vs 20uM dose correlation
+# .x = 5uM (first in list), .y = 20uM (second)
+# x-axis = 5uM, y-axis = 20uM
+# ============================================
+
+df_male_dose <- list(male_placenta_5uM, male_placenta_20uM) %>%
+  purrr::reduce(inner_join, by = 'gene')
+
+dim(df_male_dose)
+cat("=== MALE: 5uM vs 20uM ===\n")
+cor.test(df_male_dose$log2FoldChange.x, df_male_dose$log2FoldChange.y)
+
+# PDF
+pdf(file = here("output", "placenta", "male_dose_correlation.pdf"))
+smoothScatter(df_male_dose$log2FoldChange.y ~ df_male_dose$log2FoldChange.x,
+              colramp = colorRampPalette(c("white", "violet")),
+              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
+              main = "Male Placenta: 5uM vs 20uM PFBS",
+              xlab = "Log2Fold Change (5uM)",
+              ylab = "Log2Fold Change (20uM)")
+abline(v = 0, col = "gray40")
+abline(h = 0, col = "gray40")
+abline(lm(df_male_dose$log2FoldChange.y ~ df_male_dose$log2FoldChange.x), col = "red", lwd = 2)
+dev.off()
+
+# TIFF
+tiff(filename = here("output", "placenta", "male_dose_correlation.tiff"),
+     width = 6, height = 6, units = "in", res = 300, compression = "lzw")
+smoothScatter(df_male_dose$log2FoldChange.y ~ df_male_dose$log2FoldChange.x,
+              colramp = colorRampPalette(c("white", "violet")),
+              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
+              main = "Male Placenta: 5uM vs 20uM PFBS",
+              xlab = "Log2Fold Change (5uM)",
+              ylab = "Log2Fold Change (20uM)")
+abline(v = 0, col = "gray40")
+abline(h = 0, col = "gray40")
+abline(lm(df_male_dose$log2FoldChange.y ~ df_male_dose$log2FoldChange.x), col = "red", lwd = 2)
+dev.off()
+
+# ============================================
+# FEMALE: 5uM vs 20uM dose correlation
+# .x = 5uM (first in list), .y = 20uM (second)
+# x-axis = 5uM, y-axis = 20uM
+# ============================================
+
+df_female_dose <- list(female_placenta_5uM, female_placenta_20uM) %>%
+  purrr::reduce(inner_join, by = 'gene')
+
+dim(df_female_dose)
+cat("=== FEMALE: 5uM vs 20uM ===\n")
+cor.test(df_female_dose$log2FoldChange.x, df_female_dose$log2FoldChange.y)
+
+# PDF
+pdf(file = here("output", "placenta", "female_dose_correlation.pdf"))
+smoothScatter(df_female_dose$log2FoldChange.y ~ df_female_dose$log2FoldChange.x,
+              colramp = colorRampPalette(c("white", "violet")),
+              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
+              main = "Female Placenta: 5uM vs 20uM PFBS",
+              xlab = "Log2Fold Change (5uM)",
+              ylab = "Log2Fold Change (20uM)")
+abline(v = 0, col = "gray40")
+abline(h = 0, col = "gray40")
+abline(lm(df_female_dose$log2FoldChange.y ~ df_female_dose$log2FoldChange.x), col = "red", lwd = 2)
+dev.off()
+
+# TIFF
+tiff(filename = here("output", "placenta", "female_dose_correlation.tiff"),
+     width = 6, height = 6, units = "in", res = 300, compression = "lzw")
+smoothScatter(df_female_dose$log2FoldChange.y ~ df_female_dose$log2FoldChange.x,
+              colramp = colorRampPalette(c("white", "violet")),
+              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
+              main = "Female Placenta: 5uM vs 20uM PFBS",
+              xlab = "Log2Fold Change (5uM)",
+              ylab = "Log2Fold Change (20uM)")
+abline(v = 0, col = "gray40")
+abline(h = 0, col = "gray40")
+abline(lm(df_female_dose$log2FoldChange.y ~ df_female_dose$log2FoldChange.x), col = "red", lwd = 2)
+dev.off()
+
+cat("Both dose correlation plots saved!\n")
+```
+
+```{r}
+# ============================================
+# Cells & Male Term Tissue: 5uM vs 5uM dose correlation
+# .x = cells 5uM (first in list), .y = tissue 5uM (second)
+# x-axis = cells, y-axis = male tissue
+# ============================================
+
+df_cells_male_5dose <- list(cells_5um, male_placenta_5uM) %>%
+  purrr::reduce(inner_join, by = 'gene')
+
+dim(df_cells_male_5dose)
+cat("=== CELLS vs MALE TISSUE: 5uM ===\n")
+cor.test(df_cells_male_5dose$log2FoldChange.x, df_cells_male_5dose$log2FoldChange.y)
+
+# PDF
+pdf(file = here("output", "placenta", "cells_male_dose_correlation.pdf"))
+smoothScatter(df_cells_male_5dose$log2FoldChange.y ~ df_cells_male_5dose$log2FoldChange.x,
+              colramp = colorRampPalette(c("white", "violet")),
+              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
+              main = "5uM PFBS: HTR-8/SVneo vs Male Term Tissue",
+              xlab = "Log2Fold Change (Cells 5uM)",
+              ylab = "Log2Fold Change (Male Term Tissue 5uM)")
+abline(v = 0, col = "gray40")
+abline(h = 0, col = "gray40")
+abline(lm(df_cells_male_5dose$log2FoldChange.y ~ df_cells_male_5dose$log2FoldChange.x), col = "red", lwd = 2)
+dev.off()
+
+# TIFF
+tiff(filename = here("output", "placenta", "cells_male_dose_correlation.tiff"),
+     width = 6, height = 6, units = "in", res = 300, compression = "lzw")
+smoothScatter(df_cells_male_5dose$log2FoldChange.y ~ df_cells_male_5dose$log2FoldChange.x,
+              colramp = colorRampPalette(c("white", "violet")),
+              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
+              main = "5uM PFBS: HTR-8/SVneo vs Male Term Tissue",
+              xlab = "Log2Fold Change (Cells 5uM)",
+              ylab = "Log2Fold Change (Male Term Tissue 5uM)")
+abline(v = 0, col = "gray40")
+abline(h = 0, col = "gray40")
+abline(lm(df_cells_male_5dose$log2FoldChange.y ~ df_cells_male_5dose$log2FoldChange.x), col = "red", lwd = 2)
+dev.off()
+```
+
+```{r}
+# ============================================
+# Cells & Female Term Tissue: 5uM vs 5uM dose correlation
+# .x = cells 5uM (first in list), .y = tissue 5uM (second)
+# x-axis = cells, y-axis = female tissue
+# ============================================
+
+df_cells_female_5dose <- list(cells_5um, female_placenta_5uM) %>%
+  purrr::reduce(inner_join, by = 'gene')
+
+dim(df_cells_female_5dose)
+cat("=== CELLS vs FEMALE TISSUE: 5uM ===\n")
+cor.test(df_cells_female_5dose$log2FoldChange.x, df_cells_female_5dose$log2FoldChange.y)
+
+# PDF
+pdf(file = here("output", "placenta", "cells_female_dose_correlation.pdf"))
+smoothScatter(df_cells_female_5dose$log2FoldChange.y ~ df_cells_female_5dose$log2FoldChange.x,
+              colramp = colorRampPalette(c("white", "violet")),
+              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
+              main = "5uM PFBS: HTR-8/SVneo vs Female Term Tissue",
+              xlab = "Log2Fold Change (Cells 5uM)",
+              ylab = "Log2Fold Change (Female Term Tissue 5uM)")
+abline(v = 0, col = "gray40")
+abline(h = 0, col = "gray40")
+abline(lm(df_cells_female_5dose$log2FoldChange.y ~ df_cells_female_5dose$log2FoldChange.x), col = "red", lwd = 2)
+dev.off()
+
+# TIFF
+tiff(filename = here("output", "placenta", "cells_female_dose_correlation.tiff"),
+     width = 6, height = 6, units = "in", res = 300, compression = "lzw")
+smoothScatter(df_cells_female_5dose$log2FoldChange.y ~ df_cells_female_5dose$log2FoldChange.x,
+              colramp = colorRampPalette(c("white", "violet")),
+              cex = 3, xlim = c(-5, 5), ylim = c(-5, 5),
+              main = "5uM PFBS: HTR-8/SVneo vs Female Term Tissue",
+              xlab = "Log2Fold Change (Cells 5uM)",
+              ylab = "Log2Fold Change (Female Term Tissue 5uM)")
+abline(v = 0, col = "gray40")
+abline(h = 0, col = "gray40")
+abline(lm(df_cells_female_5dose$log2FoldChange.y ~ df_cells_female_5dose$log2FoldChange.x), col = "red", lwd = 2)
+dev.off()
+```
+
+
+
+

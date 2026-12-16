@@ -191,31 +191,69 @@ print(meta_male)
 print(meta_female)
 ```
 
-# Setting Up DESeq2 Objects 
-# Model gene expression as a function treatment while controling for trial differences, variable of interest should always be last in DESeq2 design formulas  
+# Pre-filtering with edgeR::filterByExpr()
+# Applied to raw count matrices before building DESeqDataSet
+# Keep vectors saved as RDS for intersection with 5µM contrasts
+```{r}
+library(edgeR)
+
+keep_male_20 <- filterByExpr(
+  count_male,
+  design = model.matrix(~ treatment, data = meta_male)
+)
+keep_female_20 <- filterByExpr(
+  count_female,
+  design = model.matrix(~ treatment, data = meta_female)
+)
+
+cat("Genes passing filter — male 20µM:  ", sum(keep_male_20), "\n")
+cat("Genes passing filter — female 20µM:", sum(keep_female_20), "\n")
+
+saveRDS(rownames(count_male)[keep_male_20],
+        here("output", "placenta", "keep_male_20.rds"))
+saveRDS(rownames(count_female)[keep_female_20],
+        here("output", "placenta", "keep_female_20.rds"))
+```
+
+# Intersect gene universe across all four explant contrasts
+# Requires keep_male_5.rds and keep_female_5.rds from Term_Placenta_Combined_5.Rmd
+# Run that script through its filterByExpr chunk first, then return here
+```{r}
+shared_genes <- Reduce(intersect, list(
+  readRDS(here("output", "placenta", "keep_male_5.rds")),
+  readRDS(here("output", "placenta", "keep_female_5.rds")),
+  readRDS(here("output", "placenta", "keep_male_20.rds")),
+  readRDS(here("output", "placenta", "keep_female_20.rds"))
+))
+
+cat("Shared gene universe across all explant contrasts:", length(shared_genes), "\n")
+
+count_male_filtered   <- count_male[shared_genes, ]
+count_female_filtered <- count_female[shared_genes, ]
+```
+
+# Setting Up DESeq2 Objects
+# Model gene expression as a function of treatment while controlling for donor
+# Variable of interest always last in DESeq2 design formulas
 ```{r}
 meta_male   <- droplevels(meta_male)
 meta_female <- droplevels(meta_female)
 
-design_formula_male <- ~ sample_id + treatment 
+design_formula_male <- ~ sample_id + treatment
 
 dds_male <- DESeqDataSetFromMatrix(
-  countData = count_male,
+  countData = count_male_filtered,
   colData   = meta_male,
   design    = design_formula_male
 )
 
-design_formula_female <- ~ sample_id + treatment 
+design_formula_female <- ~ sample_id + treatment
 
 dds_female <- DESeqDataSetFromMatrix(
-  countData = count_female,
+  countData = count_female_filtered,
   colData   = meta_female,
   design    = design_formula_female
 )
-# shows object elements
-# dim(dds)
-
-
 ```
 
 # Investigate DESeq Object
@@ -226,22 +264,6 @@ table(meta_female$sample_id)
 ```{r}
 dds_male
 dds_female
-```
-# Pre-filtering: by removing rows in which there are very few reads
-# Filter any counts less than 10
-
-```{r}
-keep <- rowSums(counts(dds_male)) >= 200
-dds_male <- dds_male[keep,]
-dds_male
-
-dds_male <- estimateSizeFactors(dds_male)
-
-keep <- rowSums(counts(dds_female)) >= 200
-dds_female <- dds_female[keep,]
-dds_female
-
-dds_female <- estimateSizeFactors(dds_female)
 ```
 
 # Set Reference Factor; ensure we are comparing against the control 
@@ -456,21 +478,19 @@ volcano_data_male <- res.male_df %>%
   filter(!is.na(padj)) %>%
   filter(!is.na(log2FoldChange)) %>%
   mutate(
-    neg_log10_padj = pmin(-log10(padj), 11),
+    neg_log10_padj = pmin(-log10(padj), 3),
 
-    significance = case_when(
-      padj < 0.05 & log2FoldChange >  log2(1.5) ~ "Upregulated",
-      padj < 0.05 & log2FoldChange < -log2(1.5) ~ "Downregulated",
-      padj < 0.05                                ~ "Significant (|LFC| < 0.585)",
+   significance = case_when(
+      padj < 0.05 & abs(log2FoldChange) > log2(1.5) ~ "FDR < 0.05 & |L2FC| > 0.585",
+      padj < 0.05                                ~ "FDR < 0.05 only",
       TRUE                                       ~ "Not Significant"
     ),
 
     significance = factor(
       significance,
       levels = c(
-        "Upregulated",
-        "Downregulated",
-        "Significant (|LFC| < 0.585)",
+        "FDR < 0.05 & |L2FC| > 0.585",
+        "FDR < 0.05 only",
         "Not Significant"
       )
     )
@@ -479,82 +499,68 @@ volcano_data_male <- res.male_df %>%
 cat("Gene counts by category:\n")
 print(table(volcano_data_male$significance))
 
+
+cat("Gene counts by category:\n")
+print(table(volcano_data_male$significance))
+
 # ============================================
 # STEP 2 — Select genes to label
 # ============================================
 
-top_up_male <- volcano_data_male %>%
-  filter(significance == "Upregulated") %>%
-  arrange(padj) %>%
-  head(5)
-
-top_down_male <- volcano_data_male %>%
-  filter(significance == "Downregulated") %>%
-  arrange(padj) %>%
-  head(5)
-
-top_sig_male <- volcano_data_male %>%
-  filter(significance == "Significant (|LFC| < 0.585)") %>%
+top_both_male <- volcano_data_male %>%
+  filter(significance == "FDR < 0.05 & |L2FC| > 0.585") %>%
   arrange(padj) %>%
   head(10)
 
-if (nrow(top_up_male) > 0 | nrow(top_down_male) > 0) {
-  genes_to_label_male <- bind_rows(top_up_male, top_down_male)
-  cat("\nLabeling up and downregulated genes\n")
+
+
+top_fdr_male <- volcano_data_male %>%
+ filter(significance == "FDR < 0.05 only") %>%
+  arrange(padj) %>%
+  head(10)
+
+if (nrow(top_both_male) > 0) {
+  genes_to_label_male <- top_both_male
+  cat("\nLabeling top FDR + LFC genes\n")
 } else {
-  genes_to_label_male <- top_sig_male
-  cat("\nLabeling top significant genes\n")
+  genes_to_label_male <- top_fdr_male
+  cat("\nLabeling top FDR-only genes\n")
 }
 
 cat("Genes labeled:", nrow(genes_to_label_male), "\n")
 print(genes_to_label_male$gene)
 
-# ============================================
-# STEP 3 — Teal gradient palette
-# ============================================
-
 teal_colors <- c(
-  "Upregulated"                 = "#004c4c",
-  "Downregulated"               = "#008080",
-  "Significant (|LFC| < 0.585)" = "#5ba8a8",
-  "Not Significant"             = "#d4eaea"
+  "FDR < 0.05 & |L2FC| > 0.585"  = "#004c4c",
+  "FDR < 0.05 only" = "#5ba8a8",
+  "Not Significant"          = "#d4eaea"
 )
 
-# ============================================
-# STEP 4 — Build plot
-# ============================================
 
+# STEP 4 — Build plot
 volcano_plot_male <- ggplot(
   volcano_data_male,
-  aes(x     = log2FoldChange,
-      y     = neg_log10_padj,
-      color = significance)
+  aes(x = log2FoldChange, y = neg_log10_padj, color = significance)
 ) +
   geom_point(
     data  = volcano_data_male %>% filter(significance == "Not Significant"),
-    alpha = 0.4,
-    size  = 1.5
+    alpha = 0.4, size = 1.5
   ) +
   geom_point(
     data  = volcano_data_male %>% filter(significance != "Not Significant"),
-    alpha = 0.9,
-    size  = 2.0
+    alpha = 0.9, size = 2.0
   ) +
   scale_color_manual(
     values = teal_colors,
     name   = "Expression",
     labels = c(
-      "Upregulated" = paste0(
-        "Upregulated (padj<0.05, LFC>0.585)  n=",
-        sum(volcano_data_male$significance == "Upregulated", na.rm = TRUE)
+      "FDR < 0.05 & |L2FC| > 0.585" = paste0(
+        "FDR < 0.05 & |L2FC| > 0.585  n=",
+        sum(volcano_data_male$significance == "FDR < 0.05 & |L2FC| > 0.585", na.rm = TRUE)
       ),
-      "Downregulated" = paste0(
-        "Downregulated (padj<0.05, LFC<\u22120.585)  n=",
-        sum(volcano_data_male$significance == "Downregulated", na.rm = TRUE)
-      ),
-      "Significant (|LFC| < 0.585)" = paste0(
-        "Significant (padj<0.05, |LFC|<0.585)  n=",
-        sum(volcano_data_male$significance == "Significant (|LFC| < 0.585)", na.rm = TRUE)
+      "FDR < 0.05 only" = paste0(
+        "FDR < 0.05 only  n=",
+        sum(volcano_data_male$significance == "FDR < 0.05 only", na.rm = TRUE)
       ),
       "Not Significant" = paste0(
         "Not Significant  n=",
@@ -562,18 +568,8 @@ volcano_plot_male <- ggplot(
       )
     )
   ) +
-  geom_hline(
-    yintercept = -log10(0.05),
-    linetype   = "dashed",
-    color      = "black",
-    linewidth  = 0.5
-  ) +
-  geom_vline(
-    xintercept = c(-log2(1.5), log2(1.5)),
-    linetype   = "dashed",
-    color      = "black",
-    linewidth  = 0.5
-  ) +
+  geom_hline(yintercept = -log10(0.05), linetype = "dashed", color = "black", linewidth = 0.5) +
+  geom_vline(xintercept = c(-log2(1.5), log2(1.5)), linetype = "dashed", color = "black", linewidth = 0.5) +
   geom_label_repel(
     data          = genes_to_label_male,
     aes(label     = gene),
@@ -591,24 +587,16 @@ volcano_plot_male <- ggplot(
   labs(
     title    = "Male Term Placenta: Control vs. 20 µM PFBS",
     subtitle = paste0(
-      "Upregulated: ",
-      sum(volcano_data_male$significance == "Upregulated", na.rm = TRUE),
-      "  |  Downregulated: ",
-      sum(volcano_data_male$significance == "Downregulated", na.rm = TRUE),
-      "  |  Significant (|LFC|<0.585): ",
-      sum(volcano_data_male$significance == "Significant (|LFC| < 0.585)", na.rm = TRUE)
+      "FDR < 0.05 & |L2FC| > 0.585: ",
+      sum(volcano_data_male$significance == "FDR < 0.05 & |L2FC| > 0.585", na.rm = TRUE),
+      "  |  FDR < 0.05 only: ",
+      sum(volcano_data_male$significance == "FDR < 0.05 only", na.rm = TRUE)
     ),
     x = expression(Log[2]~Fold~Change),
     y = expression(-Log[10]~adjusted~italic(p)~value)
   ) +
-  scale_x_continuous(
-    limits = c(-6, 6),
-    breaks = seq(-6, 6, by = 2)
-  ) +
-  scale_y_continuous(
-    limits = c(0, 11),
-    breaks = seq(0, 11, by = 2)
-  ) +
+  scale_x_continuous(limits = c(-6, 6), breaks = seq(-6, 6, by = 2)) +
+  scale_y_continuous(limits = c(0, 3), breaks = seq(0, 3, by = 0.5)) +
   theme_bw() +
   theme(
     plot.title       = element_text(hjust = 0.5, size = 12, face = "bold"),
@@ -623,74 +611,19 @@ volcano_plot_male <- ggplot(
     legend.direction = "vertical",
     plot.margin      = margin(t = 10, r = 15, b = 10, l = 10, unit = "pt")
   ) +
-  guides(
-    color = guide_legend(override.aes = list(size = 3, alpha = 1))
-  )
+  guides(color = guide_legend(override.aes = list(size = 3, alpha = 1)))
 
 print(volcano_plot_male)
 
-# ============================================
 # STEP 5 — Save plots
-# ============================================
-
 ggsave(
   filename    = "New_Threshold_Figure_Volcano_Term_Placenta_20um_PFBS_Male.tiff",
   plot        = volcano_plot_male,
   path        = here("output", "figures"),
-  width       = 5,
-  height      = 6.5,
-  units       = "in",
-  dpi         = 1200,
-  device      = "tiff",
-  compression = "lzw"
+  width       = 5, height = 6.5, units = "in",
+  dpi         = 1200, device = "tiff", compression = "lzw"
 )
-
-ggsave(
-  filename = "New_Threshold_Figure_Volcano_Term_Placenta_20um_PFBS_Male.pdf",
-  plot     = volcano_plot_male,
-  path     = here("output", "figures"),
-  width    = 5,
-  height   = 6.5,
-  units    = "in",
-  device   = "pdf"
-)
-
-cat("\n=== MALE VOLCANO PLOT SAVED ===\n")
-cat("Threshold: log2(1.5) = 0.585 (1.5-fold change)\n")
-cat("Y axis: 0 to 11 (max is 2.43)\n")
-cat("X axis: -6 to 6 (range is -5.0 to 1.6)\n")
-
-# ============================================
-# STEP 6 — Export DEG table (both thresholds met)
-# padj < 0.05 AND |log2FoldChange| > log2(1.5)
-# ============================================
-
-both_thresholds_male_20um <- volcano_data_male %>%
-  filter(significance %in% c("Upregulated", "Downregulated")) %>%
-  arrange(padj) %>%
-  dplyr::select(
-    gene,
-    log2FoldChange,
-    baseMean,
-    lfcSE,
-    stat,
-    pvalue,
-    padj,
-    significance
-  )
-
-cat("\n=== BOTH THRESHOLDS MET — MALE 20µM ===\n")
-cat("Upregulated:  ", sum(both_thresholds_male_20um$significance == "Upregulated"),   "\n")
-cat("Downregulated:", sum(both_thresholds_male_20um$significance == "Downregulated"), "\n")
-cat("Total DEGs:   ", nrow(both_thresholds_male_20um), "\n")
-print(both_thresholds_male_20um)
-
-write.csv(
-  both_thresholds_male_20um,
-  file      = here("output", "placenta", "both_thresholds_male_20um.csv"),
-  row.names = FALSE
-)
-
+print(volcano_plot_male)
 ```
 
 
@@ -701,11 +634,9 @@ library(ggplot2)
 library(ggrepel)
 library(dplyr)
 
-# ============================================
 # STEP 1 — Prepare volcano data
-# Max -log10(padj) = 4.58  → y cap at 5
-# Max |LFC| = 3.58         → x axis -6 to 6
-# ============================================
+# Max -log10(padj) = 3.94  → y cap at 4
+# Max |LFC| = 2.03         → x axis -3 to 3
 
 volcano_data_female <- res.female_df %>%
   filter(!is.na(pvalue)) %>%
@@ -715,18 +646,16 @@ volcano_data_female <- res.female_df %>%
     neg_log10_padj = pmin(-log10(padj), 5),
 
     significance = case_when(
-      padj < 0.05 & log2FoldChange >  log2(1.5) ~ "Upregulated",
-      padj < 0.05 & log2FoldChange < -log2(1.5) ~ "Downregulated",
-      padj < 0.05                                ~ "Significant (|LFC| < 0.585)",
-      TRUE                                       ~ "Not Significant"
+      padj < 0.05 & abs(log2FoldChange) > log2(1.5) ~ "FDR < 0.05 & |L2FC| > 0.585",
+      padj < 0.05                                    ~ "FDR < 0.05 only",
+      TRUE                                           ~ "Not Significant"
     ),
 
     significance = factor(
       significance,
       levels = c(
-        "Upregulated",
-        "Downregulated",
-        "Significant (|LFC| < 0.585)",
+        "FDR < 0.05 & |L2FC| > 0.585",
+        "FDR < 0.05 only",
         "Not Significant"
       )
     )
@@ -735,82 +664,59 @@ volcano_data_female <- res.female_df %>%
 cat("Gene counts by category:\n")
 print(table(volcano_data_female$significance))
 
-# ============================================
 # STEP 2 — Select genes to label
-# ============================================
-
-top_up_female <- volcano_data_female %>%
-  filter(significance == "Upregulated") %>%
+top_both_female <- volcano_data_female %>%
+  filter(significance == "FDR < 0.05 & |L2FC| > 0.585") %>%
   arrange(padj) %>%
   head(10)
 
-top_down_female <- volcano_data_female %>%
-  filter(significance == "Downregulated") %>%
+top_fdr_female <- volcano_data_female %>%
+  filter(significance == "FDR < 0.05 only") %>%
   arrange(padj) %>%
   head(10)
 
-top_sig_female <- volcano_data_female %>%
-  filter(significance == "Significant (|LFC| < 0.585)") %>%
-  arrange(padj) %>%
-  head(10)
-
-if (nrow(top_up_female) > 0 | nrow(top_down_female) > 0) {
-  genes_to_label_female <- bind_rows(top_up_female, top_down_female)
-  cat("\nLabeling up and downregulated genes\n")
+if (nrow(top_both_female) > 0) {
+  genes_to_label_female <- top_both_female
+  cat("\nLabeling top FDR + LFC genes\n")
 } else {
-  genes_to_label_female <- top_sig_female
-  cat("\nLabeling top significant genes\n")
+  genes_to_label_female <- top_fdr_female
+  cat("\nLabeling top FDR-only genes\n")
 }
 
 cat("Genes labeled:", nrow(genes_to_label_female), "\n")
 print(genes_to_label_female$gene)
 
-# ============================================
-# STEP 3 — Teal gradient palette
-# ============================================
-
+# STEP 3 — Color palette
 teal_colors <- c(
-  "Upregulated"                 = "#004c4c",
-  "Downregulated"               = "#008080",
-  "Significant (|LFC| < 0.585)" = "#5ba8a8",
-  "Not Significant"             = "#d4eaea"
+  "FDR < 0.05 & |L2FC| > 0.585" = "#004c4c",
+  "FDR < 0.05 only"              = "#5ba8a8",
+  "Not Significant"              = "#d4eaea"
 )
 
-# ============================================
 # STEP 4 — Build plot
-# ============================================
-
 volcano_plot_female <- ggplot(
-  volcano_data_female,                          # FIX 1
-  aes(x     = log2FoldChange,
-      y     = neg_log10_padj,
-      color = significance)
+  volcano_data_female,
+  aes(x = log2FoldChange, y = neg_log10_padj, color = significance)
 ) +
   geom_point(
     data  = volcano_data_female %>% filter(significance == "Not Significant"),
-    alpha = 0.4,
-    size  = 1.5
+    alpha = 0.4, size = 1.5
   ) +
   geom_point(
     data  = volcano_data_female %>% filter(significance != "Not Significant"),
-    alpha = 0.9,
-    size  = 2.0
+    alpha = 0.9, size = 2.0
   ) +
   scale_color_manual(
     values = teal_colors,
     name   = "Expression",
     labels = c(
-      "Upregulated" = paste0(
-        "Upregulated (padj<0.05, LFC>0.585)  n=",
-        sum(volcano_data_female$significance == "Upregulated", na.rm = TRUE)
+      "FDR < 0.05 & |L2FC| > 0.585" = paste0(
+        "FDR < 0.05 & |L2FC| > 0.585  n=",
+        sum(volcano_data_female$significance == "FDR < 0.05 & |L2FC| > 0.585", na.rm = TRUE)
       ),
-      "Downregulated" = paste0(
-        "Downregulated (padj<0.05, LFC<\u22120.585)  n=",
-        sum(volcano_data_female$significance == "Downregulated", na.rm = TRUE)
-      ),
-      "Significant (|LFC| < 0.585)" = paste0(
-        "Significant (padj<0.05, |LFC|<0.585)  n=",
-        sum(volcano_data_female$significance == "Significant (|LFC| < 0.585)", na.rm = TRUE)
+      "FDR < 0.05 only" = paste0(
+        "FDR < 0.05 only  n=",
+        sum(volcano_data_female$significance == "FDR < 0.05 only", na.rm = TRUE)
       ),
       "Not Significant" = paste0(
         "Not Significant  n=",
@@ -818,18 +724,8 @@ volcano_plot_female <- ggplot(
       )
     )
   ) +
-  geom_hline(
-    yintercept = -log10(0.05),
-    linetype   = "dashed",
-    color      = "black",
-    linewidth  = 0.5
-  ) +
-  geom_vline(
-    xintercept = c(-log2(1.5), log2(1.5)),
-    linetype   = "dashed",
-    color      = "black",
-    linewidth  = 0.5
-  ) +
+  geom_hline(yintercept = -log10(0.05), linetype = "dashed", color = "black", linewidth = 0.5) +
+  geom_vline(xintercept = c(-log2(1.5), log2(1.5)), linetype = "dashed", color = "black", linewidth = 0.5) +
   geom_label_repel(
     data          = genes_to_label_female,
     aes(label     = gene),
@@ -847,24 +743,16 @@ volcano_plot_female <- ggplot(
   labs(
     title    = "Female Term Placenta: Control vs. 20 µM PFBS",
     subtitle = paste0(
-      "Upregulated: ",
-      sum(volcano_data_female$significance == "Upregulated", na.rm = TRUE),
-      "  |  Downregulated: ",
-      sum(volcano_data_female$significance == "Downregulated", na.rm = TRUE),
-      "  |  Significant (|LFC|<0.585): ",
-      sum(volcano_data_female$significance == "Significant (|LFC| < 0.585)", na.rm = TRUE)
+      "FDR < 0.05 & |L2FC| > 0.585: ",
+      sum(volcano_data_female$significance == "FDR < 0.05 & |L2FC| > 0.585", na.rm = TRUE),
+      "  |  FDR < 0.05 only: ",
+      sum(volcano_data_female$significance == "FDR < 0.05 only", na.rm = TRUE)
     ),
     x = expression(Log[2]~Fold~Change),
     y = expression(-Log[10]~adjusted~italic(p)~value)
   ) +
-  scale_x_continuous(
-    limits = c(-6, 6),
-    breaks = seq(-6, 6, by = 2)
-  ) +
-  scale_y_continuous(
-    limits = c(0, 5),                           # FIX 3
-    breaks = seq(0, 5, by = 1)
-  ) +
+  scale_x_continuous(limits = c(-6, 6), breaks = seq(-6, 6, by = 2)) +
+ scale_y_continuous(limits = c(0, 5), breaks = seq(0, 5, by = 1)) +
   theme_bw() +
   theme(
     plot.title       = element_text(hjust = 0.5, size = 12, face = "bold"),
@@ -879,42 +767,24 @@ volcano_plot_female <- ggplot(
     legend.direction = "vertical",
     plot.margin      = margin(t = 10, r = 15, b = 10, l = 10, unit = "pt")
   ) +
-  guides(
-    color = guide_legend(override.aes = list(size = 3, alpha = 1))
-  )
+  guides(color = guide_legend(override.aes = list(size = 3, alpha = 1)))
 
 print(volcano_plot_female)
 
-# ============================================
 # STEP 5 — Save
-# ============================================
-
 ggsave(
   filename    = "New_Threshold_Figure_Volcano_Term_Placenta_20um_PFBS_Female.tiff",
-  plot        = volcano_plot_female,            # FIX 2a
+  plot        = volcano_plot_female,
   path        = here("output", "figures"),
-  width       = 5,
-  height      = 6.5,
-  units       = "in",
-  dpi         = 1200,
-  device      = "tiff",
-  compression = "lzw"
-)
-
-ggsave(
-  filename = "New_Threshold_Figure_Volcano_Term_Placenta_20um_PFBS_Female.pdf",
-  plot     = volcano_plot_female,               # FIX 2b
-  path     = here("output", "figures"),
-  width    = 5,
-  height   = 6.5,
-  units    = "in",
-  device   = "pdf"
+  width       = 5, height = 6.5, units = "in",
+  dpi         = 1200, device = "tiff", compression = "lzw"
 )
 
 cat("\n=== FEMALE VOLCANO PLOT SAVED ===\n")
 cat("Threshold: log2(1.5) = 0.585 (1.5-fold change)\n")
 cat("Y axis: 0 to 5 (max is 4.58)\n")
-cat("X axis: -6 to 6 (range is -3.58 to 1.61)\n")
+cat("X axis: -5 to 2 (range is -3.58 to 1.61)\n")
+```
 
 ```
 # Issue in Data Rather than Model- Are there extreme count outlier samples pulling on dispersion estimates?

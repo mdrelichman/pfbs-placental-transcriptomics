@@ -1,5 +1,5 @@
 ---
-title: "UpSetR"
+title: "GeneComparison"
 output: html_document
 date: "2026-05-18"
 ---
@@ -13,6 +13,8 @@ knitr::opts_chunk$set(echo = TRUE)
 library(UpSetR)
 library(here)
 library(dplyr)
+library(readr)
+library(ggplot2)
 ```
 
 ```{r}
@@ -27,6 +29,89 @@ female_placenta_5uM  <- read_csv(here("output", "placenta", "female_differential
 female_placenta_20uM <- read_csv(here("output", "placenta", "female_differential_expression_20um_26.csv"))
 cells_5um <- read_csv(here("output", "cells", "results_cells_5.csv"))
 ```
+```{r}
+# ============================================================
+# Top-50 DEG heatmaps (ranked by |log2FC|), split into two:
+#   Panel 1 = Cells + Female     Panel 2 = Male
+# ============================================================
+library(readr)
+library(here)
+library(pheatmap)
+library(RColorBrewer)
+
+# ---- Load the five differential-expression result files ----
+cells_5um            <- read_csv(here("output", "cells",    "results_cells_5.csv"),                      show_col_types = FALSE)
+male_placenta_5uM    <- read_csv(here("output", "placenta", "male_differential_expression_5um_26.csv"),  show_col_types = FALSE)
+male_placenta_20uM   <- read_csv(here("output", "placenta", "male_differential_expression_20um_26.csv"), show_col_types = FALSE)
+female_placenta_5uM  <- read_csv(here("output", "placenta", "female_differential_expression_5um_26.csv"), show_col_types = FALSE)
+female_placenta_20uM <- read_csv(here("output", "placenta", "female_differential_expression_20um_26.csv"),show_col_types = FALSE)
+
+# ---- Parameters ----
+padj_cut <- 0.05
+top_n    <- 50   # total genes per heatmap, ranked by |log2FC|
+
+# ---- Helper: build one heatmap from a group of comparisons ----
+make_group_heatmap <- function(group, title, file = NULL) {
+
+  # 1. genes significant (padj < 0.05) in >= 1 of this group's comparisons
+  sig <- unique(unlist(lapply(group, function(df)
+    df$gene[!is.na(df$padj) & df$padj < padj_cut])))
+
+  # 2. log2FC matrix: significant genes (rows) x this group's comparisons (cols)
+  m <- sapply(group, function(df) df$log2FoldChange[match(sig, df$gene)])
+  rownames(m) <- sig
+
+  # 3. keep the top_n genes by LARGEST ABSOLUTE log2FC across this group
+  abs_lfc <- apply(m, 1, function(x) max(abs(x), na.rm = TRUE))
+  keep    <- head(names(sort(abs_lfc, decreasing = TRUE)), top_n)
+  m <- m[keep, , drop = FALSE]
+  m[is.na(m)] <- 0                      # gene absent in a comparison -> 0 for display/clustering
+  cat(sprintf("%s: %d genes\n", title, nrow(m)))
+
+  # 4. symmetric reversed-RdBu scale (set max_val <- 1.5 for a fixed scale across panels)
+  max_val <- max(abs(m), na.rm = TRUE)
+  breaks  <- seq(-max_val, max_val, length.out = 101)
+  colors  <- colorRampPalette(rev(brewer.pal(11, "RdBu")))(100)
+
+  # 5. draw (and save if `file` given). cellheight/cellwidth fix spacing; size is auto.
+  pheatmap(
+    m,
+    color         = colors,
+    breaks        = breaks,
+    cluster_rows  = TRUE,
+    cluster_cols  = FALSE,
+    show_rownames = TRUE,
+    fontsize_row  = 7,
+    fontsize_col  = 10,
+    cellheight    = 9,                  # fixed points per gene row -> no label overlap
+    cellwidth     = 55,                 # fixed column width
+    border_color  = NA,
+    width = 7,
+    main          = title,
+    filename = if (!is.null(file)) here("output", "figures", file) else NA,
+    res      = 300
+  )
+}
+
+# ---- Panel 1: Cells + Female ----
+make_group_heatmap(
+  list("Cells: 5 µM vs. Control"          = cells_5um,
+       "Female Tissue: 5 µM vs. Control"  = female_placenta_5uM,
+       "Female Tissue: 20 µM vs. Control" = female_placenta_20uM),
+  "Cells & Female — Top 50 genes by |log2FC| (padj < 0.05)",
+  file = "heatmap_cells_female.tiff"
+)
+
+# ---- Panel 2: Male ----
+make_group_heatmap(
+  list("Male Tissue: 5 µM vs. Control"  = male_placenta_5uM,
+       "Male Tissue: 20 µM vs. Control" = male_placenta_20uM),
+  "Male — Top 50 genes by |log2FC| (padj < 0.05)",
+  file = "heatmap_male.tiff"
+)
+```
+
+
 
 ```{r}
 if (!require("BiocManager", quietly = TRUE))

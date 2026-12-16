@@ -116,7 +116,7 @@ cat("Both dose correlation plots saved!\n")
 # .x = cells 5uM (first in list), .y = tissue 5uM (second)
 # x-axis = cells, y-axis = male tissue
 # ============================================
-
+library(dplyr)
 df_cells_male_5dose <- list(cells_5um, male_placenta_5uM) %>%
   purrr::reduce(inner_join, by = 'gene')
 

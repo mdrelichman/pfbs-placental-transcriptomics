@@ -45,7 +45,7 @@ Scripts are grouped by role. All are R Markdown (`.Rmd`).
 
 ## Software requirements
 
-- **R** (≥ 4.2 recommended) and **Bioconductor** (≥ 3.16).
+- **R** (≥ 4.5.1 recommended) and **Bioconductor** (≥ 3.16).
 
 **Bioconductor packages:** `DESeq2`, `AnnotationDbi`, `org.Hs.eg.db`
 

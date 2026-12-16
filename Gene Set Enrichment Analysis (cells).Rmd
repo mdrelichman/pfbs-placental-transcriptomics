@@ -15,16 +15,13 @@ library(ggplot2)
 library(stringr)
 
 # ============================================
-# STEP 1 — Read all six TSV files
-# (positive and negative for each
-# of your 3 databases)
+# STEP 1 — Read 2 TSV files
+# (positive and negative from hallmark database)
 # ============================================
 
 # Set your base path
 # UPDATE THIS to your actual GSEA output folders
 cells_hallmark_path <- here("data", "gsea", "2026_cells_H", "HTR8_5um_PFBS_Hallmark")
-cells_gobp_path     <- here("data", "gsea", "2026_cells_G", "HTR8_5um_PFBS_GOBP")
-cells_kegg_path     <-here("data", "gsea", "2026_cells_K", "HTR8_5um_PFBS_KEGG")
 
 # Read Hallmark results
 cells_hallmark_pos <- read.delim(
@@ -40,36 +37,6 @@ cells_hallmark_neg <- read.delim(
   stringsAsFactors = FALSE
 ) %>% mutate(database = "Hallmark",
               direction = "Downregulated")
-
-# Read GOBP results
-cells_gobp_pos <- read.delim(
-  paste0(cells_gobp_path,"/",
-         "gsea_report_for_na_pos_1777590906516.tsv"),
-  stringsAsFactors = FALSE
-) %>% mutate(database = "GOBP",
-              direction = "Upregulated")
-
-cells_gobp_neg <- read.delim(
-  paste0(cells_gobp_path,"/",
-         "gsea_report_for_na_neg_1777590906516.tsv"),
-  stringsAsFactors = FALSE
-) %>% mutate(database = "GOBP",
-              direction = "Downregulated")
-
-# Read KEGG results
-cells_kegg_pos <- read.delim(
-  paste0(cells_kegg_path,"/",
-         "gsea_report_for_na_pos_1777591765582.tsv"),
-  stringsAsFactors = FALSE
-) %>% mutate(database = "KEGG",
-              direction = "Upregulated")
-
-cells_kegg_neg <- read.delim(
-  paste0(cells_kegg_path,"/",
-         "gsea_report_for_na_neg_1777591765582.tsv"),
-  stringsAsFactors = FALSE
-) %>% mutate(database = "KEGG",
-              direction = "Downregulated")
 ```
 
 ```{r}
@@ -78,9 +45,7 @@ cells_kegg_neg <- read.delim(
 # ============================================
 
 gsea_cells <- bind_rows(
-  cells_hallmark_pos, cells_hallmark_neg,
-  cells_gobp_pos,     cells_gobp_neg,
-  cells_kegg_pos,     cells_kegg_neg
+  cells_hallmark_pos, cells_hallmark_neg
 )
 
 # Check column names
@@ -111,17 +76,15 @@ library(ggplot2)
 
 # --- Settings ----------------------------------------------------------------
 top_n    <- 20
-col_up   <- "#2980B9"
-col_down <- "#C0392B"
+col_up   <- "#C0392B"
+col_down <- "#2980B9"
 
 # --- Prepare data ------------------------------------------------------------
 gsea_clean_cells <- sig_gsea_cells %>%
   mutate(
     pathway_label = NAME %>%
       str_replace_all("_", " ") %>%
-      str_remove("^GOBP ") %>%
       str_remove("^HALLMARK ") %>%
-      str_remove("^KEGG ") %>%
       str_to_title() %>%
       str_wrap(width = 45),
     direction = factor(direction, levels = c("Upregulated", "Downregulated"))
@@ -164,37 +127,26 @@ plot_nes <- function(df, db) {
     theme_classic(base_size = 12) +
     theme(
       plot.title         = element_text(face = "bold", size = 13),
-      axis.text.y        = element_text(size = 9, color = "black"),
+      axis.text.y        = element_text(size = 14, color = "black"),
       panel.grid.major.x = element_line(color = "grey90", linewidth = 0.4),
       legend.position    = "bottom",
       plot.margin        = margin(10, 20, 10, 10)
     )
 }
+```
 
+```{r}
 # --- Generate plots ----------------------------------------------------------
 # Check your database values first:
 unique(sig_gsea_cells$database)
 
-p_gobp_cells     <- plot_nes(gsea_clean_cells, "GOBP")
 p_hallmark_cells <- plot_nes(gsea_clean_cells, "Hallmark")
-p_kegg_cells     <- plot_nes(gsea_clean_cells, "KEGG")
 
-print(p_gobp_cells)
+
 print(p_hallmark_cells)
-print(p_kegg_cells)
+
 
 # Save GSEA NES bar plots
-ggsave(
-  filename    = "Figure_cells_GSEA_GOBP_NES.tiff",
-  plot        = p_gobp_cells,
-  path        = here("output", "figures"),
-  width       = 8,
-  height      = 7,
-  units       = "in",
-  dpi         = 1200,
-  device      = "tiff",
-  compression = "lzw"
-)
 
 ggsave(
   filename    = "Figure_cells_GSEA_Hallmark_NES.tiff",
@@ -207,275 +159,317 @@ ggsave(
   device      = "tiff",
   compression = "lzw"
 )
+```
 
-ggsave(
-  filename    = "Figure_cells_GSEA_KEGG_NES.tiff",
-  plot        = p_kegg_cells,
-  path        = here("output", "figures"),
-  width       = 8,
-  height      = 7,
-  units       = "in",
-  dpi         = 1200,
-  device      = "tiff",
-  compression = "lzw"
-)
+```{r}
+
 write.csv(
-  sig_gsea_cells,
-  file = here("output", "cells", "sig_gsea_cells.csv"),
-  row.names = FALSE
-)
+  gsea_cells, "C:/Users/Maggie Drelichman/OneDrive/PFBS_Publication_Data/GSEA csv/gsea_cells.csv")
+
 ```
 
 ```{r}
 colnames(sig_gsea_cells)
 head(sig_gsea_cells, 3)
 ```
+
+
+
 ```{r}
 # =============================================================================
 # GSEA Heatmap — Hallmark (Main Figure)
 # =============================================================================
+gsea_all <- bind_rows(
+  gsea_cells %>% mutate(comparison = "Cells 0 vs 5µM"),
+  female_tissue_gsea_5 %>% mutate(comparison = "Female Tissue 0 vs 5µM"),
+  female_tissue_gsea_20  %>% mutate(comparison = "Female Tissue 0 vs 20µM"),
+  male_tissue_gsea_5    %>% mutate(comparison = "Male Tissue 0 vs 5µM"),
+  male_tissue_gsea_20  %>% mutate(comparison = "Male Tissue 0 vs 20µM")
+)
+```
 
-# --- Filter to Hallmark, ≥2 comparisons --------------------------------------
-hallmark_counts <- gsea_all %>%
+```{r}
+# --- Step 1: define universe and order from ALL comparisons ---
+hallmark_universe <- gsea_all %>%
   filter(database == "Hallmark") %>%
   group_by(NAME) %>%
   summarise(n_sig = n_distinct(comparison), .groups = "drop") %>%
-  filter(n_sig >= 2)
+  filter(n_sig >= 2) %>%
+  pull(NAME)
 
-gsea_hallmark <- gsea_all %>%
-  filter(database == "Hallmark", NAME %in% hallmark_counts$NAME) %>%
+# canonical row order = mean NES across all 5 comparisons
+canonical_order <- gsea_all %>%
+  filter(database == "Hallmark", NAME %in% hallmark_universe) %>%
+  group_by(NAME) %>%
+  summarise(mean_NES = mean(NES, na.rm = TRUE), .groups = "drop") %>%
+  arrange(mean_NES) %>%
+  mutate(pathway_label = NAME %>%
+    str_replace_all("_", " ") %>%
+    str_remove("^HALLMARK ") %>%
+    str_to_title() %>%
+    str_wrap(width = 35))
+```
+# Define Pathway Groups 
+```{r}
+# --- Pathway group lookup table ----------------------------------------------
+pathway_groups <- tribble(
+  ~NAME,                                      ~group,
+  "HALLMARK_INFLAMMATORY_RESPONSE",           "Immune & Inflammation",
+  "HALLMARK_TNFA_SIGNALING_VIA_NFKB",         "Immune & Inflammation",
+  "HALLMARK_IL6_JAK_STAT3_SIGNALING",         "Immune & Inflammation",
+  "HALLMARK_INTERFERON_GAMMA_RESPONSE",       "Immune & Inflammation",
+  "HALLMARK_INTERFERON_ALPHA_RESPONSE",       "Immune & Inflammation",
+  "HALLMARK_MYC_TARGETS_V1",                  "Cell Proliferation & Growth",
+  "HALLMARK_MYC_TARGETS_V2",                  "Cell Proliferation & Growth",
+  "HALLMARK_E2F_TARGETS",                     "Cell Proliferation & Growth",
+  "HALLMARK_G2M_CHECKPOINT",                  "Cell Proliferation & Growth",
+  "HALLMARK_KRAS_SIGNALING_UP",               "Cell Proliferation & Growth",
+  "HALLMARK_MTORC1_SIGNALING",                "Cell Proliferation & Growth",
+  "HALLMARK_GLYCOLYSIS",                      "Metabolism",
+  "HALLMARK_OXIDATIVE_PHOSPHORYLATION",       "Metabolism",
+  "HALLMARK_HYPOXIA",                         "Metabolism",
+  "HALLMARK_CHOLESTEROL_HOMEOSTASIS",         "Lipid Metabolism",
+  "HALLMARK_BILE_ACID_METABOLISM",            "Lipid Metabolism",
+  "HALLMARK_PEROXISOME",                      "Lipid Metabolism",
+  "HALLMARK_XENOBIOTIC_METABOLISM",           "Lipid Metabolism",
+  "HALLMARK_ESTROGEN_RESPONSE_EARLY",         "Hormonal & Endocrine",
+  "HALLMARK_ESTROGEN_RESPONSE_LATE",          "Hormonal & Endocrine",
+  "HALLMARK_MYOGENESIS",                      "Development & Differentiation",
+  "HALLMARK_EPITHELIAL_MESENCHYMAL_TRANSITION","Development & Differentiation",
+  "HALLMARK_WNT_BETA_CATENIN_SIGNALING",      "Development & Differentiation"
+)
+
+# --- Group factor order ------------------------------------------------------
+group_order <- c(
+  "Immune & Inflammation",
+  "Cell Proliferation & Growth",
+  "Metabolism",
+  "Lipid Metabolism",
+  "Hormonal & Endocrine",
+  "Development & Differentiation"
+)
+
+
+```
+
+
+```{r}
+# --- Step 2: build each panel from the shared universe + canonical order ---
+make_panel <- function(comparisons_subset) {
+  gsea_all %>%
+    filter(database == "Hallmark",
+           NAME %in% hallmark_universe,
+           comparison %in% comparisons_subset) %>%
+    left_join(pathway_groups, by = "NAME") %>%
+    filter(!is.na(group)) %>%                  # drop unassigned pathways
+    mutate(
+      pathway_label = NAME %>%
+        str_replace_all("_", " ") %>%
+        str_remove("^HALLMARK ") %>%
+        str_to_title() %>%
+        str_wrap(width = 35),
+      pathway_label = factor(pathway_label,
+                             levels = canonical_order$pathway_label),
+      comparison = factor(comparison, levels = comparisons_subset),
+      group = factor(group, levels = group_order)
+    ) %>%
+    complete(nesting(NAME, pathway_label, group), comparison)
+}
+cells_female_data <- make_panel(
+  c("Cells 0 vs 5µM", "Female Tissue 0 vs 5µM", "Female Tissue 0 vs 20µM"))
+
+male_data <- make_panel(
+  c("Male Tissue 0 vs 5µM", "Male Tissue 0 vs 20µM"))
+```
+
+```{r}
+# --- Plot --------------------------------------------------------------------
+plot_panel <- function(data, title, filename, width = 9, height = 9) {
+  
+  # drop groups entirely absent in this panel
+  non_empty_groups <- data %>%
+    group_by(group) %>%
+    filter(!all(is.na(NES))) %>%
+    pull(group) %>%
+    unique()
+  
+  data <- data %>% filter(group %in% non_empty_groups)
+  
+  p <- ggplot(data, aes(x = comparison, y = pathway_label, fill = NES)) +
+    geom_tile(color = "white", linewidth = 0.4) +
+    geom_text(
+      data = data %>% filter(FDR.q.val < 0.05),
+      aes(label = "*"),
+      size = 4, color = "black", vjust = 0.75
+    ) +
+    scale_fill_gradient2(
+      low      = "#2980B9",
+      mid      = "white",
+      high     = "#C0392B",
+      midpoint = 0,
+      name     = "NES",
+      na.value = "grey90"
+    ) +
+    facet_grid(group ~ ., scales = "free_y", space = "free_y") +
+    labs(
+      title   = title,
+      x       = NULL,
+      y       = NULL,
+      caption = "All displayed pathways: FDR < 0.05"
+    ) +
+    theme_classic(base_size = 11) +
+    theme(
+      axis.text.x      = element_text(angle = 45, hjust = 1, size = 10),
+      axis.text.y      = element_text(size = 11, color = "black"),
+      strip.text.y     = element_text(face = "bold", size = 9, angle = 0),
+      strip.background = element_rect(fill = "grey92", color = NA),
+      panel.spacing    = unit(0.3, "lines"),
+      legend.position  = "right",
+      plot.title       = element_text(face = "bold", size = 13),
+      plot.margin      = margin(10, 10, 10, 10),
+      plot.caption     = element_text(size = 9, color = "grey30",
+                                      hjust = 0, face = "italic")
+    )
+  
+  print(p)
+  
+  ggsave(
+    filename,
+    p,
+    path        = here("output", "figures"),
+    width       = width,
+    height      = height,
+    units       = "in",
+    dpi         = 1200,
+    device      = "tiff",
+    compression = "lzw"
+  )
+}
+
+# ── generate figures ──────────────────────────────────────────────────────────
+
+plot_panel(cells_female_data,
+           "Hallmark Pathway Enrichment — Cells & Female Tissue",
+           "Figure_GSEA_Heatmap_CellsFemale.tiff",
+           width = 9, height = 9)
+
+plot_panel(male_data,
+           "Hallmark Pathway Enrichment — Male Tissue",
+           "Figure_GSEA_Heatmap_Male.tiff",
+           width = 9, height = 9)
+
+```
+
+```{r}
+# =============================================================================
+# Cells & Female Heatmap — FDR < 0.05 filter
+# =============================================================================
+
+cells_female_sig05_pathways <- gsea_all %>%
+  filter(
+    database   == "Hallmark",
+    comparison %in% c("Cells 0 vs 5µM",
+                      "Female Tissue 0 vs 5µM",
+                      "Female Tissue 0 vs 20µM"),
+    FDR.q.val  <  0.05
+  ) %>%
+  pull(NAME) %>%
+  unique()
+
+cells_female_data_strict <- gsea_all %>%
+  filter(
+    database   == "Hallmark",
+    NAME       %in% cells_female_sig05_pathways,
+    comparison %in% c("Cells 0 vs 5µM",
+                      "Female Tissue 0 vs 5µM",
+                      "Female Tissue 0 vs 20µM")
+  ) %>%
+  left_join(pathway_groups, by = "NAME") %>%
+  filter(!is.na(group)) %>%
   mutate(
     pathway_label = NAME %>%
       str_replace_all("_", " ") %>%
       str_remove("^HALLMARK ") %>%
       str_to_title() %>%
       str_wrap(width = 35),
-    comparison = factor(comparison, levels = comparison_order)
-  )
+    comparison = factor(comparison,
+                        levels = c("Cells 0 vs 5µM",
+                                   "Female Tissue 0 vs 5µM",
+                                   "Female Tissue 0 vs 20µM")),
+    group = factor(group, levels = group_order)
+  ) %>%
+  complete(nesting(NAME, pathway_label, group), comparison)
 
-# Complete grid so NA tiles show as grey
-gsea_hallmark_complete <- gsea_hallmark %>%
-  dplyr::select(NAME, pathway_label, database, comparison, NES, FDR.q.val) %>%
-  complete(nesting(NAME, pathway_label, database), comparison)
-
-# Order rows by mean NES
-hallmark_order <- gsea_hallmark_complete %>%
-  group_by(NAME, pathway_label) %>%
+cells_female_strict_order <- cells_female_data_strict %>%
+  group_by(NAME, pathway_label, group) %>%
   summarise(mean_NES = mean(NES, na.rm = TRUE), .groups = "drop") %>%
-  arrange(mean_NES)
+  arrange(group, mean_NES)
 
-gsea_hallmark_complete$pathway_label <- factor(
-  gsea_hallmark_complete$pathway_label,
-  levels = unique(hallmark_order$pathway_label)
-)
-
-# --- Plot --------------------------------------------------------------------
-p_hallmark_heatmap <- ggplot(gsea_hallmark_complete,
-                              aes(x = comparison, y = pathway_label, fill = NES)) +
-  geom_tile(color = "white", linewidth = 0.4) +
-  geom_text(
-    data = gsea_hallmark_complete %>% filter(FDR.q.val < 0.05),
-    aes(label = "*"),
-    size = 4, color = "black", vjust = 0.75
-  ) +
-  scale_fill_gradient2(
-    low      = "#C0392B",
-    mid      = "white",
-    high     = "#2980B9",
-    midpoint = 0,
-    name     = "NES",
-    na.value = "grey90"
-  ) +
-  labs(
-    title = "Hallmark Pathway Enrichment Across Comparisons",
-    x     = NULL,
-    y     = NULL
-  ) +
-  theme_classic(base_size = 11) +
-  theme(
-    axis.text.x      = element_text(angle = 45, hjust = 1, size = 10),
-    axis.text.y      = element_text(size = 9, color = "black"),
-    legend.position  = "right",
-    plot.title       = element_text(face = "bold", size = 13),
-    plot.margin      = margin(10, 10, 10, 10)
-  )
-
-print(p_hallmark_heatmap)
-
-# --- Save main figure --------------------------------------------------------
-ggsave(
-  "Figure_GSEA_Heatmap_Hallmark.tiff",
-  p_hallmark_heatmap,
-  path        = here("output", "figures"),
-  width       = 9,
-  height      = 8,
-  units       = "in",
-  dpi         = 1200,
-  device      = "tiff",
-  compression = "lzw"
-)
-
-# =============================================================================
-# Supplemental Heatmaps — GOBP and KEGG
-# =============================================================================
-
-# GOBP — ≥2 comparisons, top 30 by mean absolute NES
-gobp_counts <- gsea_all %>%
-  filter(database == "GOBP") %>%
-  group_by(NAME) %>%
-  summarise(n_sig = n_distinct(comparison), .groups = "drop") %>%
-  filter(n_sig >= 2)
-
-gobp_top30 <- gsea_all %>%
-  filter(database == "GOBP", NAME %in% gobp_counts$NAME) %>%
-  group_by(NAME) %>%
-  summarise(mean_abs_NES = mean(abs(NES), na.rm = TRUE), .groups = "drop") %>%
-  arrange(desc(mean_abs_NES)) %>%
-  slice_head(n = 30)
-
-gsea_gobp <- gsea_all %>%
-  filter(database == "GOBP", NAME %in% gobp_top30$NAME) %>%
+cells_female_data_strict <- cells_female_data_strict %>%
   mutate(
-    pathway_label = NAME %>%
-      str_replace_all("_", " ") %>%
-      str_remove("^GOBP ") %>%
-      str_to_title() %>%
-      str_wrap(width = 40),
-    comparison = factor(comparison, levels = comparison_order)
+    pathway_label = factor(pathway_label,
+                           levels = cells_female_strict_order$pathway_label)
   )
 
-gsea_gobp_complete <- gsea_gobp %>%
-  dplyr::select(NAME, pathway_label, database, comparison, NES, FDR.q.val) %>%
-  complete(nesting(NAME, pathway_label, database), comparison)
-
-gobp_order <- gsea_gobp_complete %>%
-  group_by(NAME, pathway_label) %>%
-  summarise(mean_NES = mean(NES, na.rm = TRUE), .groups = "drop") %>%
-  arrange(mean_NES)
-
-gsea_gobp_complete$pathway_label <- factor(
-  gsea_gobp_complete$pathway_label,
-  levels = unique(gobp_order$pathway_label)
-)
-
-p_gobp_heatmap <- ggplot(gsea_gobp_complete,
-                          aes(x = comparison, y = pathway_label, fill = NES)) +
-  geom_tile(color = "white", linewidth = 0.4) +
-  geom_text(
-    data = gsea_gobp_complete %>% filter(FDR.q.val < 0.05),
-    aes(label = "*"),
-    size = 4, color = "black", vjust = 0.75
-  ) +
-  scale_fill_gradient2(
-    low      = "#C0392B",
-    mid      = "white",
-    high     = "#2980B9",
-    midpoint = 0,
-    name     = "NES",
-    na.value = "grey90"
-  ) +
-  labs(
-    title = "GOBP Pathway Enrichment Across Comparisons (Supplemental)",
-    x = NULL, y = NULL
-  ) +
-  theme_classic(base_size = 11) +
-  theme(
-    axis.text.x      = element_text(angle = 45, hjust = 1, size = 10),
-    axis.text.y      = element_text(size = 9, color = "black"),
-    legend.position  = "right",
-    plot.title       = element_text(face = "bold", size = 13),
-    plot.margin      = margin(10, 10, 10, 10)
-  )
-
-print(p_gobp_heatmap)
-
-ggsave("Supplemental_GSEA_Heatmap_GOBP.tiff", p_gobp_heatmap,
-       path        = here("output", "figures"),
-       width       = 9,
-       height      = 10,
-       units       = "in",
-       dpi         = 1200,
-       device      = "tiff",
-       compression = "lzw")
-# KEGG — ≥2 comparisons (small collection, won't be too tall)
-kegg_counts <- gsea_all %>%
-  filter(database == "KEGG") %>%
-  group_by(NAME) %>%
-  summarise(n_sig = n_distinct(comparison), .groups = "drop") %>%
-  filter(n_sig >= 2)
-
-gsea_kegg <- gsea_all %>%
-  filter(database == "KEGG", NAME %in% kegg_counts$NAME) %>%
-  mutate(
-    pathway_label = NAME %>%
-      str_replace_all("_", " ") %>%
-      str_remove("^KEGG ") %>%
-      str_to_title() %>%
-      str_wrap(width = 40),
-    comparison = factor(comparison, levels = comparison_order)
-  )
-
-gsea_kegg_complete <- gsea_kegg %>%
-  dplyr::select(NAME, pathway_label, database, comparison, NES, FDR.q.val) %>%
-  complete(nesting(NAME, pathway_label, database), comparison)
-
-kegg_order <- gsea_kegg_complete %>%
-  group_by(NAME, pathway_label) %>%
-  summarise(mean_NES = mean(NES, na.rm = TRUE), .groups = "drop") %>%
-  arrange(mean_NES)
-
-gsea_kegg_complete$pathway_label <- factor(
-  gsea_kegg_complete$pathway_label,
-  levels = unique(kegg_order$pathway_label)
-)
-
-p_kegg_heatmap <- ggplot(gsea_kegg_complete,
-                          aes(x = comparison, y = pathway_label, fill = NES)) +
-  geom_tile(color = "white", linewidth = 0.4) +
-  geom_text(
-    data = gsea_kegg_complete %>% filter(FDR.q.val < 0.05),
-    aes(label = "*"),
-    size = 4, color = "black", vjust = 0.75
-  ) +
-  scale_fill_gradient2(
-    low = "#C0392B", mid = "white", high = "#2980B9",
-    midpoint = 0, name = "NES", na.value = "grey90"
-  ) +
-  labs(
-    title = "KEGG Pathway Enrichment Across Comparisons (Supplemental)",
-    x = NULL, y = NULL
-  ) +
-  theme_classic(base_size = 11) +
-  theme(
-    axis.text.x     = element_text(angle = 45, hjust = 1, size = 10),
-    axis.text.y     = element_text(size = 9, color = "black"),
-    legend.position = "right",
-    plot.title      = element_text(face = "bold", size = 13),
-    plot.margin     = margin(10, 10, 10, 10)
-  )
-
-print(p_kegg_heatmap)
-
-# --- Save supplementals ------------------------------------------------------
-ggsave("Supplemental_GSEA_Heatmap_GOBP.tiff", p_gobp_heatmap,
-       path = here("output", "figures"),
-       width = 9, height = 10, units = "in", dpi = 1200,
-       device = "tiff", compression = "lzw")
-
-ggsave("Supplemental_GSEA_Heatmap_KEGG.tiff", p_kegg_heatmap,
-       path = here("output", "figures"),
-       width = 9, height = 6, units = "in", dpi = 1200,
-       device = "tiff", compression = "lzw")
-
-# --- CSV export --------------------------------------------------------------
-write.csv(
-  bind_rows(gsea_hallmark_complete, gsea_gobp_complete, gsea_kegg_complete) %>%
-    dplyr::select(NAME, database, comparison, NES, FDR.q.val) %>%
-    arrange(database, NAME, comparison),
-  file      = here("output", "sig_gsea_heatmap_data.csv"),
-  row.names = FALSE
-)
+plot_panel(cells_female_data_strict,
+           "Hallmark Pathway Enrichment — Cells & Female Tissue",
+           "Figure_GSEA_Heatmap_CellsFemale_FDR05.tiff",
+           width = 9, height = 9)
 ```
+
+```{r}
+# =============================================================================
+# Male Heatmap — FDR < 0.05 filter
+# =============================================================================
+
+male_sig05_pathways <- gsea_all %>%
+  filter(
+    database   == "Hallmark",
+    comparison %in% c("Male Tissue 0 vs 5µM", "Male Tissue 0 vs 20µM"),
+    FDR.q.val  <  0.05
+  ) %>%
+  pull(NAME) %>%
+  unique()
+
+male_data_strict <- gsea_all %>%
+  filter(
+    database   == "Hallmark",
+    NAME       %in% male_sig05_pathways,
+    comparison %in% c("Male Tissue 0 vs 5µM", "Male Tissue 0 vs 20µM")
+  ) %>%
+  left_join(pathway_groups, by = "NAME") %>%
+  filter(!is.na(group)) %>%
+  mutate(
+    pathway_label = NAME %>%
+      str_replace_all("_", " ") %>%
+      str_remove("^HALLMARK ") %>%
+      str_to_title() %>%
+      str_wrap(width = 35),
+    comparison = factor(comparison,
+                        levels = c("Male Tissue 0 vs 5µM",
+                                   "Male Tissue 0 vs 20µM")),
+    group = factor(group, levels = group_order)
+  ) %>%
+  complete(nesting(NAME, pathway_label, group), comparison)
+
+male_strict_order <- male_data_strict %>%
+  group_by(NAME, pathway_label, group) %>%
+  summarise(mean_NES = mean(NES, na.rm = TRUE), .groups = "drop") %>%
+  arrange(group, mean_NES)
+
+male_data_strict <- male_data_strict %>%
+  mutate(
+    pathway_label = factor(pathway_label,
+                           levels = male_strict_order$pathway_label)
+  )
+
+plot_panel(male_data_strict,
+           "Hallmark Pathway Enrichment — Male Tissue",
+           "Figure_GSEA_Heatmap_Male_FDR05.tiff",
+           width = 7, height = 6)
+```
+
+
 
 ```{r}
 # =============================================================================

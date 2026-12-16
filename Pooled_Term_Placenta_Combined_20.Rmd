@@ -1,0 +1,258 @@
+---
+title: "Pooled_Term_Placenta_Combined_20"
+output:
+  pdf_document: default
+  html_document: default
+date: "2026-05-11"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+# Load Packages 
+```{r}
+#library( "DESeq2" )
+library(tidyverse)
+library(here)
+library(ggplot2)
+```
+# Load Feature Count Data
+
+```{r}
+
+
+# n1_20um_25 
+n1_20um_25_count_data <- read.csv('PFBS_Placenta1_20um_male.tabular', header = TRUE, sep = "\t")
+colnames(n1_20um_25_count_data)[2] = "n1_20um_25"
+
+# n1_control_25 
+
+n1_control_25_count_data <- read.csv('PFBS_Placenta1_Control_male.tabular', header = TRUE, sep = "\t")
+colnames(n1_control_25_count_data)[2] = "n1_control_25"
+
+# n2_20um_25 
+n2_20um_25_count_data <- read.csv('PFBS_Placenta2_20um_male.tabular', header = TRUE, sep = "\t")
+colnames(n2_20um_25_count_data)[2] = "n2_20um_25"
+
+# n2_control_25 
+
+n2_control_25_count_data <- read.csv('PFBS_Placenta2_Control_male.tabular', header = TRUE, sep = "\t")
+colnames(n2_control_25_count_data)[2] = "n2_control_25"
+
+# n3_20um_25 
+n3_20um_25_count_data <- read.csv('PFBS_Placenta3_20um_male.tabular', header = TRUE, sep = "\t")
+colnames(n3_20um_25_count_data)[2] = "n3_20um_25"
+
+# n3_control_25 
+
+n3_control_25_count_data <- read.csv('PFBS_Placenta3_Control_male.tabular', header = TRUE, sep = "\t")
+colnames(n3_control_25_count_data)[2] = "n3_control_25"
+
+
+# n1_20um_26 
+n1_20um_26_count_data <- read.csv('PFBS_placenta4_20um_female.tabular', header = TRUE, sep = "\t")
+colnames(n1_20um_26_count_data)[2] = "n1_20um_26"
+
+# n1_control_26 
+
+n1_control_26_count_data <- read.csv('PFBS_placenta4_Control_female.tabular', header = TRUE, sep = "\t")
+colnames(n1_control_26_count_data)[2] = "n1_control_26"
+
+# n2_20um_26 
+n2_20um_26_count_data <- read.csv('PFBS_placenta5_20um_female.tabular', header = TRUE, sep = "\t")
+colnames(n2_20um_26_count_data)[2] = "n2_20um_26"
+
+# n2_control_26 
+
+n2_control_26_count_data <- read.csv('PFBS_placenta5_Control_female.tabular', header = TRUE, sep = "\t")
+colnames(n2_control_26_count_data)[2] = "n2_control_26"
+
+# n3_20um_26 
+
+n3_20um_26_count_data <- read.csv('PFBS_placenta6_20um_male.tabular', header = TRUE, sep = "\t")
+colnames(n3_20um_26_count_data)[2] = "n3_20um_26"
+
+# n3_control_26 
+
+n3_control_26_count_data <- read.csv('PFBS_placenta6_Control_male.tabular', header = TRUE, sep = "\t")
+colnames(n3_control_26_count_data)[2] = "n3_control_26"
+
+# n5_20um_26 
+
+n5_20um_26_count_data <- read.csv('PFBS_placenta7_20um_female.tabular', header = TRUE, sep = "\t")
+colnames(n5_20um_26_count_data)[2] = "n5_20um_26"
+
+# n5_control_26 
+
+n5_control_26_count_data <- read.csv('PFBS_placenta7_Control_female.tabular', header = TRUE, sep = "\t")
+colnames(n5_control_26_count_data)[2] = "n5_control_26"
+
+```
+
+# Join all count data into one data frame by full_join & change all "NA values" to 0 
+```{r}
+# put all data frames into list 
+
+df_list <- list(n1_20um_25_count_data, n1_control_25_count_data, n2_20um_25_count_data, n2_control_25_count_data, n3_20um_25_count_data, n3_control_25_count_data, n1_20um_26_count_data, n1_control_26_count_data, n2_20um_26_count_data, n2_control_26_count_data, n3_20um_26_count_data, n3_control_26_count_data, n5_20um_26_count_data, n5_control_26_count_data)
+
+library(purrr)
+
+# merge all data frames into list 
+
+count_data <- purrr::reduce(df_list, dplyr::full_join, by= 'Geneid')
+
+
+# make the Geneid the row id 
+count_data <- count_data %>% remove_rownames %>% column_to_rownames(var="Geneid")
+count_data[is.na(count_data)] <- 0
+head(count_data)
+
+# Write Count Data as .csv to File Path 
+count_20um_26_file_path <- here("output", "placenta", "combined_count_20um.csv")
+
+write.csv(as.data.frame(count_data), file = count_20um_26_file_path, row.names = TRUE)
+```
+# Create Meta Data Table 
+# Ensuring the rows in meta_data match the columns in counts_data 
+## Goal: Comparing "control" vs. "treated" across seven donors (sample_id; N=7)
+
+```{r}
+
+SampleName <- c(colnames(count_data))
+treatment <- c("treated","control","treated","control","treated","control","treated","control","treated","control","treated","control","treated","control")
+sample_id <- c("one","one","two","two","three","three","four","four","five","five","six","six","eight","eight")
+sex <-c("M","M","M","M","M","M","F","F","F","F", "M","M","F","F")
+study <-c("first","first","first","first","first","first","second","second","second","second","second","second","second","second")
+
+meta_data <- data.frame(SampleName, treatment, sample_id, sex, study)
+meta_data <- meta_data %>% remove_rownames %>% column_to_rownames(var="SampleName")
+meta_data$treatment <- as.factor(meta_data$treatment)
+meta_data$sample_id <- as.factor(meta_data$sample_id)
+meta_data$sex <- as.factor(meta_data$sex)
+meta_data$study <- as.factor(meta_data$study)
+
+# Verify counts columns match metadata rows (full dataset)
+all(colnames(count_data) %in% rownames(meta_data))
+all(colnames(count_data) == rownames(meta_data))
+```
+```{r}
+library(DESeq2)
+library(ggplot2)
+library(pheatmap)
+
+# Build the full-cohort DESeqDataSet (this `dds` is also used by the later
+# full-cohort diagnostics chunks that reference `dds`).
+dds <- DESeqDataSetFromMatrix(
+  countData = count_data,
+  colData   = meta_data,
+  design    = ~ treatment
+)
+dds <- estimateSizeFactors(dds)   # populates sizeFactors(dds) for downstream QC
+
+
+```
+
+
+# Setting Up DESeq2 Objects 
+# Model gene expression as a function treatment while controling for either donor or sex, variable of interest should always be last in DESeq2 design formulas  
+```{r}
+
+
+design_donor <- ~ sample_id + treatment 
+
+dds_donor <- DESeqDataSetFromMatrix(
+  countData = count_data,
+  colData   = meta_data,
+  design    = design_donor
+)
+
+design_sex <- ~ sex + treatment 
+
+dds_sex <- DESeqDataSetFromMatrix(
+  countData = count_data,
+  colData   = meta_data,
+  design    = design_sex
+)
+# shows object elements
+# dim(dds)
+
+
+```
+
+# Pre-filtering: by removing rows in which there are very few reads
+# Filter any counts less than 200
+
+```{r}
+keep <- rowSums(counts(dds_donor)) >= 200
+dds_donor <- dds_donor[keep,]
+dds_donor
+
+dds_donor <- estimateSizeFactors(dds_donor)
+
+keep <- rowSums(counts(dds_sex)) >= 200
+dds_sex <- dds_sex[keep,]
+dds_sex
+
+dds_sex <- estimateSizeFactors(dds_sex)
+```
+
+# Set Reference Factor; ensure we are comparing against the control 
+```{r}
+
+# Setting ref = 'one' defines n1 as the intercept in the linear model.
+
+
+dds_donor$treatment <- relevel(dds_donor$treatment, ref = "control")
+
+dds_sex$treatment <- relevel(dds_sex$treatment, ref = "control")
+
+design(dds_donor)
+design(dds_sex)
+```
+
+# Run Differential Expression 
+```{r}
+dds_donor <- DESeq(dds_donor) #testing
+
+res.donor <- results(dds_donor, independentFiltering = FALSE)  # Extract results table
+
+mcols(res.donor)
+summary(res.donor,alpha=0.05) #viewing summary of DE genes
+
+res.donor$gene <- rownames(res.donor) #adding actual column with gene names
+res.donor <- res.donor [,c('gene','log2FoldChange','baseMean','lfcSE', 'stat','pvalue','padj')] #reordering columns
+rownames(res.donor)<-NULL #removing non-column row names (genes)
+dim(res.donor) #checking dataframe
+head(res.donor)#checking dataframe
+
+donor_log2foldchange_differential_expression_pooled_20um_26_results_file_path <- here("output", "pooled", "donor_differential_expression_20um_26.csv")
+write.csv(as.data.frame(res.donor), file = donor_log2foldchange_differential_expression_pooled_20um_26_results_file_path , row.names = TRUE)
+
+```
+
+```{r}
+
+dds_sex <- DESeq(dds_sex) #testing
+
+res.sex <- results(dds_sex, independentFiltering = FALSE)  # Extract results table
+
+mcols(res.sex)
+summary(res.sex,alpha=0.05) #viewing summary of DE genes
+
+res.sex$gene <- rownames(res.sex) #adding actual column with gene names
+res.sex <- res.sex [,c('gene','log2FoldChange','baseMean','lfcSE', 'stat','pvalue','padj')] #reordering columns
+rownames(res.sex)<-NULL #removing non-column row names (genes)
+dim(res.sex) #checking dataframe
+head(res.sex)#checking dataframe
+
+sex_log2foldchange_differential_pooled_expression_20um_26_results_file_path <- here("output", "pooled", "sex_differential_expression_20um_26.csv")
+write.csv(as.data.frame(res.sex), file = sex_log2foldchange_differential_pooled_expression_20um_26_results_file_path , row.names = TRUE)
+
+```
+
+
+
+
+
+
+

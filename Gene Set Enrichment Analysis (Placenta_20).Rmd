@@ -23,13 +23,9 @@ library(stringr)
 # Set your base path
 # UPDATE THIS to your actual GSEA output folders
 tissue_20_female_hallmark_path <- here("data", "gsea", "2026_female_20_H")
-tissue_20_female_gobp_path     <- here("data", "gsea", "2026_female_20_G")
-tissue_20_female_kegg_path     <-here("data", "gsea", "2026_female_20_K")
 
 
 tissue_20_male_hallmark_path <- here("data", "gsea", "2026_male_20_H")
-tissue_20_male_gobp_path     <- here("data", "gsea", "2026_male_20_G")
-tissue_20_male_kegg_path     <-here("data", "gsea", "2026_male_20_K")
 
 ```
 
@@ -65,105 +61,54 @@ hallmark_neg_male_20 <- read.delim(
 ) %>% mutate(database = "Hallmark",
               direction = "Downregulated")
 
-# Read Female GOBP results
-gobp_pos_female_20 <- read.delim(
-  paste0(tissue_20_female_gobp_path,"/",
-         "gsea_report_for_na_pos_1778372324781.tsv"),
-  stringsAsFactors = FALSE
-) %>% mutate(database = "GOBP",
-              direction = "Upregulated")
-
-gobp_neg_female_20 <- read.delim(
-  paste0(tissue_20_female_gobp_path,"/",
-         "gsea_report_for_na_neg_1778372324781.tsv"),
-  stringsAsFactors = FALSE
-) %>% mutate(database = "GOBP",
-              direction = "Downregulated")
-
-# Read Male GOBP results
-gobp_pos_male_20 <- read.delim(
-  paste0(tissue_20_male_gobp_path,"/",
-         "gsea_report_for_na_pos_1778371234947.tsv"),
-  stringsAsFactors = FALSE
-) %>% mutate(database = "GOBP",
-              direction = "Upregulated")
-
-gobp_neg_male_20 <- read.delim(
-  paste0(tissue_20_male_gobp_path,"/",
-         "gsea_report_for_na_neg_1778371234947.tsv"),
-  stringsAsFactors = FALSE
-) %>% mutate(database = "GOBP",
-              direction = "Downregulated")
-
-# Read Female KEGG results
-kegg_pos_female_20 <- read.delim(
-  paste0(tissue_20_female_kegg_path,"/",
-         "gsea_report_for_na_pos_1778372296880.tsv"),
-  stringsAsFactors = FALSE
-) %>% mutate(database = "KEGG",
-              direction = "Upregulated")
-
-kegg_neg_female_20 <- read.delim(
-  paste0(tissue_20_female_kegg_path,"/",
-         "gsea_report_for_na_neg_1778372296880.tsv"),
-  stringsAsFactors = FALSE
-) %>% mutate(database = "KEGG",
-              direction = "Downregulated")
-
-# Read Male KEGG results
-kegg_pos_male_20 <- read.delim(
-  paste0(tissue_20_male_kegg_path,"/",
-         "gsea_report_for_na_pos_1778371906248.tsv"),
-  stringsAsFactors = FALSE
-) %>% mutate(database = "KEGG",
-              direction = "Upregulated")
-
-kegg_neg_male_20 <- read.delim(
-  paste0(tissue_20_male_kegg_path,"/",
-         "gsea_report_for_na_neg_1778371906248.tsv"),
-  stringsAsFactors = FALSE
-) %>% mutate(database = "KEGG",
-              direction = "Downregulated")
 ```
+
 
 ```{r}
 # ============================================
 # STEP 2 — Combine all results
 # ============================================
 
-tissue_gsea_20 <- bind_rows(
+female_tissue_gsea_20 <- bind_rows(
   hallmark_pos_female_20 %>% mutate(sex = "Female"),
   hallmark_neg_female_20 %>% mutate(sex = "Female"),
-  hallmark_pos_male_20   %>% mutate(sex = "Male"),
-  hallmark_neg_male_20   %>% mutate(sex = "Male"),
-  gobp_pos_female_20     %>% mutate(sex = "Female"),
-  gobp_neg_female_20     %>% mutate(sex = "Female"),
-  gobp_pos_male_20       %>% mutate(sex = "Male"),
-  gobp_neg_male_20       %>% mutate(sex = "Male"),
-  kegg_pos_female_20     %>% mutate(sex = "Female"),
-  kegg_neg_female_20     %>% mutate(sex = "Female"),
-  kegg_pos_male_20       %>% mutate(sex = "Male"),
-  kegg_neg_male_20       %>% mutate(sex = "Male")
 )
 
-colnames(tissue_gsea_20)
+male_tissue_gsea_20 <- bind_rows(
+  hallmark_pos_male_20   %>% mutate(sex = "Male"),
+  hallmark_neg_male_20   %>% mutate(sex = "Male"),
+)
 
+
+colnames(female_tissue_gsea_20)
+colnames(male_tissue_gsea_20)
 ```
 
 
 ```{r}
 # ============================================
-# STEP 3 — Filter significant pathways (sorted by NES)
+# STEP 3 — Filter significant pathways (sorted by NES) Female
 # ============================================
 
-sig_gsea_tissue_20 <- tissue_gsea_20 %>%
+female_sig_gsea_tissue_20 <- female_tissue_gsea_20 %>%
   filter(FDR.q.val < 0.1) %>%
   arrange(database, desc(NES))
 
-cat("Total significant pathways:", nrow(sig_gsea_tissue_20), "\n")
-cat("\nBreakdown by database:\n")
-print(table(sig_gsea_tissue_20$database, sig_gsea_tissue_20$direction, sig_gsea_tissue_20$sex))
-print(table(sig_gsea_tissue_20$database, sig_gsea_tissue_20$direction))
+cat("Total significant pathways:", nrow(female_sig_gsea_tissue_20), "\n")
+
+```
+
+```{r}
+# ============================================
+# STEP 3 — Filter significant pathways (sorted by NES) Male 
+# ============================================
+
+male_sig_gsea_tissue_20 <- male_tissue_gsea_20 %>%
+  filter(FDR.q.val < 0.1) %>%
+  arrange(database, desc(NES))
+
+cat("Total significant pathways:", nrow(male_sig_gsea_tissue_20), "\n")
+
 ```
 
 
@@ -178,25 +123,24 @@ library(ggplot2)
 
 # --- Settings ----------------------------------------------------------------
 top_n    <- 20
-col_up   <- "#2980B9"
-col_down <- "#C0392B"
+col_up   <- "#C0392B"
+col_down <- "#2980B9"
+
 
 # --- Prepare data ------------------------------------------------------------
 # --- Prepare data split by sex -----------------------------------------------
-gsea_clean_female_20 <- sig_gsea_tissue_20 %>%
+gsea_clean_female_20 <- female_sig_gsea_tissue_20 %>%
   filter(sex == "Female") %>%
   mutate(
     pathway_label = NAME %>%
       str_replace_all("_", " ") %>%
-      str_remove("^GOBP ") %>%
       str_remove("^HALLMARK ") %>%
-      str_remove("^KEGG ") %>%
       str_to_title() %>%
       str_wrap(width = 45),
     direction = factor(direction, levels = c("Upregulated", "Downregulated"))
   )
 
-gsea_clean_male_20 <- sig_gsea_tissue_20 %>%
+gsea_clean_male_20 <- male_sig_gsea_tissue_20 %>%
   filter(sex == "Male") %>%
   mutate(
     pathway_label = NAME %>%
@@ -237,14 +181,14 @@ plot_nes <- function(df, db, sex_label) {
       expand = expansion(mult = c(0.01, 0.25))
     ) +
     labs(
-      title = paste0(sex_label, " — ", db, " GSEA Normalized Enrichment Scores"),
+      title = paste0(sex_label, " — ", db, " GSEA Pathway Analysis 20uM"),
       x = "Normalized Enrichment Score (NES)",
       y = NULL
     ) +
     theme_classic(base_size = 12) +
     theme(
       plot.title         = element_text(face = "bold", size = 13),
-      axis.text.y        = element_text(size = 9, color = "black"),
+      axis.text.y        = element_text(size = 14, color = "black"),
       panel.grid.major.x = element_line(color = "grey90", linewidth = 0.4),
       legend.position    = "bottom",
       plot.margin        = margin(10, 20, 10, 10)
@@ -253,29 +197,19 @@ plot_nes <- function(df, db, sex_label) {
 
 # --- Generate plots ----------------------------------------------------------
 
-# Female — all three collections
-p_female_gobp_20     <- plot_nes(gsea_clean_female_20, "GOBP",     "Female")
+# Female - Hallmark only
 p_female_hallmark_20 <- plot_nes(gsea_clean_female_20, "Hallmark", "Female")
-p_female_kegg_20     <- plot_nes(gsea_clean_female_20, "KEGG",     "Female")
+
 
 # Male — Hallmark only
 p_male_hallmark_20   <- plot_nes(gsea_clean_male_20,   "Hallmark", "Male")
 
-print(p_female_gobp_20)
 print(p_female_hallmark_20)
-print(p_female_kegg_20)
 print(p_male_hallmark_20)
 
 # --- Save --------------------------------------------------------------------
-ggsave("Figure_GSEA_20_Female_GOBP_NES.tiff",     p_female_gobp_20,
-       path = here("output", "figures"),
-       width = 8, height = 7, units = "in", dpi = 1200, device = "tiff", compression = "lzw")
 
 ggsave("Figure_GSEA_20_Female_Hallmark_NES.tiff", p_female_hallmark_20,
-       path = here("output", "figures"),
-       width = 8, height = 7, units = "in", dpi = 1200, device = "tiff", compression = "lzw")
-
-ggsave("Figure_GSEA_20_Female_KEGG_NES.tiff",     p_female_kegg_20,
        path = here("output", "figures"),
        width = 8, height = 7, units = "in", dpi = 1200, device = "tiff", compression = "lzw")
 
@@ -284,12 +218,15 @@ ggsave("Figure_GSEA_20_Male_Hallmark_NES.tiff",   p_male_hallmark_20,
        width = 8, height = 4, units = "in", dpi = 1200, device = "tiff", compression = "lzw")
 
 write.csv(
-  sig_gsea_tissue_20,
-  file = here("output", "placenta", "sig_gsea_placenta_20.csv"),
-  row.names = FALSE
-)
+  female_tissue_gsea_20, "C:/Users/Maggie Drelichman/OneDrive/PFBS_Publication_Data/GSEA csv/gsea_female_20.csv")
+
+write.csv(
+  male_tissue_gsea_20, "C:/Users/Maggie Drelichman/OneDrive/PFBS_Publication_Data/GSEA csv/gsea_male_20.csv")
+
 
 ```
+
+
 ```{r}
 ls()
 ```

@@ -115,25 +115,31 @@ all(colnames(count_data) %in% rownames(meta_data))
 all(colnames(count_data) == rownames(meta_data))
 ```
 
-# Create DESeqDataSet object
-
-# Model gene expression as a function treatment, while controlling for experiment (blocking plate to plate variation) 
+# Pre-filtering with edgeR::filterByExpr()
+# Applied independently from placental tissue; no intersection with explant contrasts
 ```{r}
-design_formula <- ~ experiment + treatment 
-dds <- DESeqDataSetFromMatrix(countData = count_data,
-                              colData = meta_data,
-                              design = design_formula)
-#shows object elements
-dim(dds)
+library(edgeR)
+
+keep_cells <- filterByExpr(
+  count_data,
+  design = model.matrix(~ treatment, data = meta_data)
+)
+
+cat("Genes passing filter — cell line:", sum(keep_cells), "\n")
+
+count_data_filtered <- count_data[keep_cells, ]
 ```
-# Pre-filtering: by removing rows in which there are very few reads
-# filter any counts less than 200 
-```{r}
-keep <- rowSums(counts(dds)) >= 200
-dds <- dds[keep,]
-dds
-head(dds)
 
+# Create DESeqDataSet object
+# Model gene expression as a function of treatment, controlling for experiment (blocking plate-to-plate variation)
+```{r}
+design_formula <- ~ experiment + treatment
+dds <- DESeqDataSetFromMatrix(
+  countData = count_data_filtered,
+  colData   = meta_data,
+  design    = design_formula
+)
+dim(dds)
 resultsNames(dds)
 ```
 
@@ -454,18 +460,16 @@ volcano_data <- res.all %>%
     neg_log10_padj = pmin(-log10(padj), 10),
 
     significance = case_when(
-      padj < 0.05 & log2FoldChange >  log2(1.5) ~ "Upregulated",
-      padj < 0.05 & log2FoldChange < -log2(1.5) ~ "Downregulated",
-      padj < 0.05                                ~ "Significant (|LFC| < 0.585)",
+      padj < 0.05 & abs(log2FoldChange) > log2(1.5) ~ "FDR < 0.05 & |L2FC| > 0.585",
+      padj < 0.05                                ~ "FDR < 0.05 only",
       TRUE                                       ~ "Not Significant"
     ),
 
     significance = factor(
       significance,
       levels = c(
-        "Upregulated",
-        "Downregulated",
-        "Significant (|LFC| < 0.585)",
+        "FDR < 0.05 & |L2FC| > 0.585",
+        "FDR < 0.05 only",
         "Not Significant"
       )
     )
@@ -474,70 +478,59 @@ volcano_data <- res.all %>%
 cat("Gene counts by category:\n")
 print(table(volcano_data$significance))
 
-top_up <- volcano_data %>%
-  filter(significance == "Upregulated") %>%
+top_both <- volcano_data %>%
+  filter(significance == "FDR < 0.05 & |L2FC| > 0.585") %>%
   arrange(padj) %>%
   head(10)
 
-top_down <- volcano_data %>%
-  filter(significance == "Downregulated") %>%
+
+
+top_fdr <- volcano_data %>%
+  filter(significance == "FDR < 0.05 only") %>%
   arrange(padj) %>%
   head(10)
 
-top_sig <- volcano_data %>%
-  filter(significance == "Significant (|LFC| < 0.585)") %>%
-  arrange(padj) %>%
-  head(10)
-
-if (nrow(top_up) > 0 | nrow(top_down) > 0) {
-  genes_to_label <- bind_rows(top_up, top_down)
-  cat("\nLabeling up and downregulated genes\n")
+if (nrow(top_both) > 0) {
+  genes_to_label <- top_both
+  cat("\nLabeling top FDR + LFC genes\n")
 } else {
-  genes_to_label <- top_sig
-  cat("\nLabeling top significant genes\n")
+  genes_to_label <- top_fdr
+  cat("\nLabeling top FDR-only genes\n")
 }
 
 cat("Genes labeled:", nrow(genes_to_label), "\n")
 print(genes_to_label$gene)
 
 teal_colors <- c(
-  "Upregulated"              = "#004c4c",
-  "Downregulated"            = "#008080",
-  "Significant (|LFC| < 0.585)" = "#5ba8a8",
+  "FDR < 0.05 & |L2FC| > 0.585"  = "#004c4c",
+  "FDR < 0.05 only" = "#5ba8a8",
   "Not Significant"          = "#d4eaea"
 )
 
+# STEP 4 — Build plot
 volcano_plot <- ggplot(
   volcano_data,
-  aes(x     = log2FoldChange,
-      y     = neg_log10_padj,
-      color = significance)
+  aes(x = log2FoldChange, y = neg_log10_padj, color = significance)
 ) +
   geom_point(
     data  = volcano_data %>% filter(significance == "Not Significant"),
-    alpha = 0.4,
-    size  = 1.5
+    alpha = 0.4, size = 1.5
   ) +
   geom_point(
     data  = volcano_data %>% filter(significance != "Not Significant"),
-    alpha = 0.9,
-    size  = 2.0
+    alpha = 0.9, size = 2.0
   ) +
   scale_color_manual(
     values = teal_colors,
     name   = "Expression",
     labels = c(
-      "Upregulated" = paste0(
-        "Upregulated (padj<0.05, LFC>0.585)  n=",
-        sum(volcano_data$significance == "Upregulated", na.rm = TRUE)
+      "FDR < 0.05 & |L2FC| > 0.585" = paste0(
+        "FDR < 0.05 & |L2FC| > 0.585  n=",
+        sum(volcano_data$significance == "FDR < 0.05 & |L2FC| > 0.585", na.rm = TRUE)
       ),
-      "Downregulated" = paste0(
-        "Downregulated (padj<0.05, LFC<\u22120.585)  n=",
-        sum(volcano_data$significance == "Downregulated", na.rm = TRUE)
-      ),
-      "Significant (|LFC| < 0.585)" = paste0(
-        "Significant (padj<0.05, |LFC|<0.585)  n=",
-        sum(volcano_data$significance == "Significant (|LFC| < 0.585)", na.rm = TRUE)
+      "FDR < 0.05 only" = paste0(
+        "FDR < 0.05 only  n=",
+        sum(volcano_data$significance == "FDR < 0.05 only", na.rm = TRUE)
       ),
       "Not Significant" = paste0(
         "Not Significant  n=",
@@ -545,18 +538,8 @@ volcano_plot <- ggplot(
       )
     )
   ) +
-  geom_hline(
-    yintercept = -log10(0.05),
-    linetype   = "dashed",
-    color      = "black",
-    linewidth  = 0.5
-  ) +
-  geom_vline(
-    xintercept = c(-log2(1.5), log2(1.5)),
-    linetype   = "dashed",
-    color      = "black",
-    linewidth  = 0.5
-  ) +
+  geom_hline(yintercept = -log10(0.05), linetype = "dashed", color = "black", linewidth = 0.5) +
+  geom_vline(xintercept = c(-log2(1.5), log2(1.5)), linetype = "dashed", color = "black", linewidth = 0.5) +
   geom_label_repel(
     data          = genes_to_label,
     aes(label     = gene),
@@ -574,28 +557,20 @@ volcano_plot <- ggplot(
   labs(
     title    = "HTR-8/SVneo: Control vs. 5 µM PFBS",
     subtitle = paste0(
-      "Upregulated: ",
-      sum(volcano_data$significance == "Upregulated", na.rm = TRUE),
-      "  |  Downregulated: ",
-      sum(volcano_data$significance == "Downregulated", na.rm = TRUE),
-      "  |  Significant (|LFC|<0.585): ",
-      sum(volcano_data$significance == "Significant (|LFC| < 0.585)", na.rm = TRUE)
+      "FDR < 0.05 & |L2FC| > 0.585: ",
+      sum(volcano_data$significance == "FDR < 0.05 & |L2FC| > 0.585", na.rm = TRUE),
+      "  |  FDR < 0.05 only: ",
+      sum(volcano_data$significance == "FDR < 0.05 only", na.rm = TRUE)
     ),
     x = expression(Log[2]~Fold~Change),
     y = expression(-Log[10]~adjusted~italic(p)~value)
   ) +
-  scale_x_continuous(
-    limits = c(-2, 2),
-    breaks = seq(-2, 2, by = 0.5)
-  ) +
-  scale_y_continuous(
-    limits = c(0, 10),
-    breaks = seq(0, 10, by = 2)
-  ) +
+  scale_x_continuous(limits = c(-2, 2), breaks = seq(-2, 2, by = 0.5)) +
+  scale_y_continuous(limits = c(0, 10), breaks = seq(0, 10, by = 2)) +
   theme_bw() +
   theme(
     plot.title       = element_text(hjust = 0.5, size = 12, face = "bold"),
-    plot.subtitle    = element_text(hjust = 0.5, size = 9, color = "grey40"),
+    plot.subtitle    = element_text(hjust = 0.5, size = 9,  color = "grey40"),
     axis.title.x     = element_text(size = 11),
     axis.title.y     = element_text(size = 11),
     axis.text.x      = element_text(size = 9),
@@ -606,9 +581,10 @@ volcano_plot <- ggplot(
     legend.direction = "vertical",
     plot.margin      = margin(t = 10, r = 15, b = 10, l = 10, unit = "pt")
   ) +
-  guides(
-    color = guide_legend(override.aes = list(size = 3, alpha = 1))
-  )
+  guides(color = guide_legend(override.aes = list(size = 3, alpha = 1)))
+
+print(volcano_plot)
+
 ggsave(
   filename    = "New_Threshold_Figure_Volcano_Cells_5uM.tiff",
   plot        = volcano_plot,
@@ -620,7 +596,6 @@ ggsave(
   device      = "tiff",
   compression = "lzw"
 )
-
-print(volcano_plot)
 ```
+
 
